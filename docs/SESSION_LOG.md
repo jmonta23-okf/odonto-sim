@@ -23,6 +23,30 @@
 
 ---
 
+## Sprint 5 — Redisseny 3D híbrid: mobiliari CC0/procedural + fantoma clínic ancorat (branca `feat/3d-redesign`) — 2026-12-27
+
+**Diagnosi prèvia** (per què hi havia peces flotants):
+- `PatientAvatar3D.tsx` muntava el cap a `[0, 0.95, -0.2]` amb el grup del cap a `y + 0.55` (cap a ~1,5 m) però les peces (cabell, front, nas, boca, mandíbula, dents) eren **primitives independents amb desplaçaments en z incoherents** (`-0.15`, `+0.08`, `+0.16`, `+0.12`…) i escales arbitràries: el cabell quedava darrere del crani, la mandíbula penjava sota la barbeta i els llavis/arcades no coincidien amb cap cavitat, així que es veien com a peces soltes. El tors era un cub amb la bata blau (`#4A90E2`) i els braços/cames no coincidien amb la butaca (seient primitiu a 0,92 m).
+- El **pal negre amb punta verda** era el **con col·limador** de `XRayUnit3D`: el grup penjava de `[0.8, 2.2, -1.5]` amb el braç a `y + 0.85` (~3,05 m) i la base de paret a `y + 0.8` (~3,0 m), **sense cap suport que arribés a terra**; el con (cilindre fosc) duia un anell emissiu verd/blau a la punta que es veia com una punta verda flotant a la part superior dreta.
+- `<Canvas>` amb `position [1.5, 2, 3.5]`, fov 50, `target [0,1.3,0]`, `ambientLight 0.4`, `directionalLight 2048` amb `shadow-camera ±10`, dos `pointLight` i un `spotLight`, `Environment preset="studio"` (HDR remot: trencava l'offline) i `fog` blau fosc.
+
+**Canvis**:
+- **`src/modules/environment/sceneLayout.ts`** (nou): coordenades compartides (seient 0,61 m, `PATIENT_ROOT`, `HEAD_CENTER`, `ORAL_TARGET`, `XRAY_MOUNT`/`XRAY_SHOULDER`, longitud de braç, radi del boom, dimensions de l'habitació).
+- **`PatientAvatar3D.tsx`** reescrit: arbre únic `patientRoot → torsoGroup → neckGroup → headGroup → jawGroup`; crani + cara + mandíbula encastats; cavitat oral amb llavis al terç inferior; arcades superior i inferior a dins; ulls/iris/pupil·la, celles, orelles, nas i cabell arrapats a la superfície; tors, braços recolzats als reposabraços i cames/peus al reposapeus; armilla de plom i collar tiroidal ajustats; dent objectiu destacada (mapatge FDI); animacions de respiració, parpelleig, tremolor, obertura de mandíbula i `gagReflex`; prop `translucent` amb pell al 30 % i arrels dentals (dent objectiu en verd).
+- **`XRayUnit3D.tsx`** reescrit: columna mòbil amb 4 rodes, panell amb pantalla i LED, espatlla, **cinemàtica inversa de 2 trams** (espatlla → colze → forquilla) recalculada cada frame, capçal cilíndric + con col·limador orientats a `ORAL_TARGET` segons `vertical`/`horizontal` i desplaçament de `centering` (mm → m); feix guia suau, feix vermell de dispar i feix ideal verd amb reticle.
+- **`DentalOffice.tsx`** reescrit: paleta clínica gris-blau suau, terra amb rajola de 0,5 m, butaca `RoundedBox` (seient a 0,61 m, respatller, reposacaps, reposabraços, reposapeus), llum operatòria articulada amb `pointLight`, safata d'instruments, prestatgeria procedural, armari de radioprotècnia, mampara plomada, taula de control, senyal de radiació amb trèvol, zones calenta/segura i `ContactShadows` sota la butaca.
+- **`modelSlots.tsx`** (nou): `MODEL_URLS` + `ModelSlot` amb `useGLTF` i `Suspense`; si els `.glb` CC0 són a `public/models/` substitueixen el mobiliari procedural (comprovació `HEAD`, sense 404). `public/models/README.md` amb convencions d'ancoratge.
+- **`SimulationLayout.tsx`**: càmera ¾ `[2.6, 1.75, 3.5]` fov 42, `hemisphereLight` + `directionalLight` 1024 amb ombres + dos `pointLight` de farciment, fons gris-blau, sense `Environment` remot ni `fog`; botó flotant **«Vista anatòmica»** (`aria-pressed`).
+- **`NOTICE.md`**: §3.1 d'actius 3D (cap model de tercers inclòs; `.glb` CC0 opcionals) i limitacions actualitzades.
+- **Tests**: `src/modules/environment/__tests__/sceneLayout.test.ts` (9 tests) — seient 0,61 m, cavitat oral al terç inferior (ni sota la barbeta), equip a terra, abast de l'arm en tot el rang d'angles i dimensions de l'habitació.
+- **Verificació de precache**: amb un `.glb` de prova a `public/models/` el build el va incloure a `dist/sw.js` (`10 fitxers precachejats`); retirat el dummy, `9 fitxers`.
+
+#### Verificació
+- `npx tsc -b` 0 · `npm run lint` 0 errors (19 avisos) · `npm test` 13 fitxers / 112 tests · `npm run build` OK (`dist/` 1,72 MB, `dist/sw.js` regenerat: versió `7686ee2efd18`, 9 fitxers precachejats, 1748 kB).
+- Captura de `/sandbox` amb Chromium headless: **no s'ha pogut generar** en aquest contenidor (Chromium 145 headless no escriu el PNG ni amb `--screenshot` ni amb el mode antic). Queda pendent de comprovació visual al navegador del docent.
+
+---
+
 ## Millora v1.0.2 — Drecera «Pràctica ràpida 3D» (`/sandbox`) — 2026-12-27
 
 - **`src/data/sandboxScenario.ts`** (nou): `createSandboxScenario(tier)` (reutilitza `generateRandomScenario`, id `sandbox_<tier>_<ts>`, `simulationMode: 'free'`), `parseSandboxTier()`, `isSandboxScenario()`, `SANDBOX_ALIAS = 'DEMO3D'`.

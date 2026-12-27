@@ -68,6 +68,13 @@ Aquesta situació compleix el **requisit de transparència de l'art. 50 RIA**, a
 - Les dades dels pacients, les radiografies digitals i els registres de pràctiques són **100 % simulats**: no corresponen a cap persona ni a cap exploració real.
 - La marca i el nom d'ODONTO-SIM pertanyen al seu autor. Els noms de tercers (React, Vite, Three.js, Dexie, Zustand, i18next, Lucide…) pertanyen als seus respectius titulars i es fan servir amb les seves llicències.
 
+### 3.1. Actius 3D del gabinet (v1.0.3 / Sprint 5)
+
+- **Aquest repositori no inclou cap model 3D de tercers.** Tot el gabinet, la butaca dental, la prestatgeria, l'armari de radioprotècnia, la mampara i el fantoma del pacient estan **modelats proceduralment** amb primitives de Three.js (`RoundedBox`, cilindres, càpsules, tors) i materials PBR propis, dins `src/modules/environment/`, `src/modules/patient-avatar/` i `src/modules/xray-engine/`.
+- La carpeta `public/models/` està reservada per a `.glb` **CC0 1.0 Universal** (domini públic) que el docent vulgui afegir (butaca amb llum operatòria, unitat mòbil de raigs X i prestatgeria). El codi els detecta automàticament (`src/modules/environment/modelSlots.tsx`) i substitueix el mobiliari procedural; el service worker els precacheja com qualsevol altre actiu de `dist/`.
+- Si s'hi afegeix qualsevol model que **no** sigui CC0, caldrà documentar-ne aquí l'autoria, la llicència i la font.
+- El feix de raigs X, les zones calenta/segura i els rètols són geometria i llum generades en temps d'execució: no són imatges ni vídeos de tercers.
+
 ---
 
 ## 4. Canals públics
@@ -92,6 +99,8 @@ L'interfície s'ha dissenyat amb **criteris d'accessibilitat** (contrasts, etiqu
 - **Patologies ocultes:** el motor inclou **2 patologies ocultes** en escenaris; la llibreria docent en té **6** ampliables.
 - **Missions:** 9 missions reals (3 Bronze, 3 Plata, 3 Or); les 15 del PRD inicial són objectiu de la `v2.0`.
 - **Documentació:** el plànol tècnic (arquitectura de dades, rutes, fórmules) és a `AGENTS.md`; l'especificació de referència és a `docs/PRD.md`.
+- **Models 3D externs:** el gabinet i el fantoma són procedureals (sense `.glb` de tercers). Els models CC0 de `public/models/` són opcionals i, si no hi són, l'app funciona igual; `public/models/README.md` en documenta les convencions d'ancoratge.
+- **Render 3D:** Three.js amb Canvas de React Three Fiber, sense *ray tracing* ni postprocessat (previst a la `v2.0`).
 
 ---
 
