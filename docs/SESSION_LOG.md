@@ -23,6 +23,20 @@
 
 ---
 
+## Fix v1.0.1 — Secció «Documentació» del Dashboard operativa (branca `fix/dashboard-docs`) — 2026-12-27
+
+- **Diagnòstic**: de les 4 targetes de «Documentació» del Dashboard, `PRD Complet` apuntava a `/PRD.md` (404: el PRD viu a `docs/PRD.md` i no es publica a `dist/`) i les altres tres (`Manual Estudiant`, `Guia Docent`, `Glossari CA/ES/EN`) tenien `href="#"` (no feien res).
+- **`src/data/documentationContent.ts`** (nou): `glossaryTerms` (19 termes del PRD §18.1 + ALARA, RD 1085/2009, RD 601/2019, RD 1029/2022 i NIA = 24), `normalizeSearchText()`, `filterGlossaryTerms()` (cerca en ca/es/en, insensible a majúscules i accents), `docSections` (PRD, Manual Estudiant, Guia Docent, Glossari) amb contingut fidel a la v1.0.0 (9 missions, 6 insígnies, 2 patologies al motor, Beer-Lambert CPU + Canvas 2D, 45/55 i Apte ≥ 50, i18n ca complet / es-en parcials, PWA offline, Pànic RGPD) i `DOC_LINKS` al repositori.
+- **`src/shared/components/DocumentationModal.tsx`** (nou): `role="dialog"` + `aria-modal`, tancament amb `Escape` i clic fora, focus inicial i retorn del focus, 4 pestanyes (`role="tab"`/`tabpanel`), cercador instantani al Glossari amb comptador, taula CA/ES/EN i enllaços externs `target="_blank" rel="noopener noreferrer"`.
+- **`src/app/Dashboard.tsx`**: `DocLink` passa de `<a href>` a `<button>` amb `cursor-pointer`, hover i `:focus-visible`; les 4 targetes obren el modal a la pestanya corresponent (`docTab`) i el modal es munta al final del component.
+- **Tests**: nou `src/data/__tests__/documentationContent.test.ts` (16 tests) — 4 seccions no buides, ≥ 19 termes amb ca/es/en plens, termes clau i normativa, cap cita prohibida, cap promesa d'Electron/WebGL, cercador (ca/es/en, majúscules, accents, sense resultats).
+- **Docs**: corregides les taules de credencials obsoletes (`admin/admin`…) de `docs/GUIA_RAPIDA_DOCENT.md` i `docs/MANUAL_DOCENT.md` → rol + PIN `VITE_TEACHER_PIN` (UX client-side). `package.json`/`.env`/`.env.example` a `1.0.1`.
+
+#### Verificació
+- `npx tsc -b` 0 · `npm run lint` 0 errors · `npm test` 10 fitxers / 96 tests · `npm run build` OK (`dist/` 1,7 MB, `dist/sw.js` regenerat).
+
+---
+
 ## Sprint 4 — PWA offline, GPL-3.0 íntegra, NOTICE (art. 50 RIA), docs honestos i CI (v1.0.0) — 2026-12-27
 
 - **`vite.config.ts`**: `base: './'` → **`base: '/'`** (obligatori per a `BrowserRouter` amb `/teacher/*` i `/debriefing/:id` a Cloudflare Pages). Nou plugin propi **`odontoSimServiceWorker()`** (mateix patró que FARMA-SIM): al `closeBundle` llegeix `dist/`, ordena els fitxers, calcula un SHA-256 truncat (12 hex) i escriu `dist/sw.js` amb la llista real de `PRECACHE_URLS`. Estratègies: navegació SPA *network-first* amb fallback `/index.html`; `/assets/*` *cache-first*; resta same-origin *network-first*; `activate` neteja les cachés `odonto-sim-*` antigues; `SKIP_WAITING` per missatge.
