@@ -13,7 +13,7 @@
  */
 import React, { Suspense, useEffect } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Environment, PerspectiveCamera, Stats, ContactShadows } from '@react-three/drei';
+import { OrbitControls, PerspectiveCamera, Stats } from '@react-three/drei';
 import { useNavigate } from 'react-router-dom';
 import { useSimulation } from '@/shared/hooks/SimulationProvider';
 import { DentalOffice } from '@/modules/environment/DentalOffice';
@@ -26,7 +26,7 @@ import { ImageViewer } from '@/modules/evaluation/ImageViewer';
 import { PhaseIndicator } from '@/shared/components/PhaseIndicator';
 import { SimulationMode } from '@/types';
 import { ErrorOverlay } from '@/shared/components/ErrorOverlay';
-import { AlertTriangle, ArrowLeft, Maximize2, Minimize2, HelpCircle } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Maximize2, Minimize2, HelpCircle, Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 
 export const SimulationLayout: React.FC = () => {
@@ -34,6 +34,8 @@ export const SimulationLayout: React.FC = () => {
   const simulation = useSimulation() as any;
   const [showStats, setShowStats] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // Vista anatòmica: pell translúcida per veure arrels dentals i el feix
+  const [anatomicalView, setAnatomicalView] = useState(false);
   
   const {
     currentPhase,
@@ -191,86 +193,92 @@ export const SimulationLayout: React.FC = () => {
         {/* CENTER - 3D CANVAS */}
         {/* Alçada mínima garantida per evitar que es col·lapsi */}
         {/* ============================================ */}
-        <div className="flex-1 relative bg-slate-800 min-h-[500px] lg:min-h-[calc(100vh-68px)] order-1 lg:order-2">
+        <div className="flex-1 relative bg-[#dbe4ee] min-h-[500px] lg:min-h-[calc(100vh-68px)] order-1 lg:order-2">
           <Canvas
             shadows
-            gl={{ 
-              antialias: true, 
+            gl={{
+              antialias: true,
               alpha: false,
               powerPreference: 'high-performance',
             }}
             className="w-full h-full"
             dpr={[1, 2]}
           >
-            <PerspectiveCamera 
-              makeDefault 
-              position={[1.5, 2, 3.5]} 
-              fov={50}
+            {/* Càmera inicial ¾: pacient + butaca + braç RX dins del quadre */}
+            <PerspectiveCamera
+              makeDefault
+              position={[2.6, 1.75, 3.5]}
+              fov={42}
               near={0.1}
-              far={100}
+              far={60}
             />
             <OrbitControls
               enablePan={true}
               enableZoom={true}
               enableRotate={true}
-              minDistance={1.2}
-              maxDistance={10}
-              maxPolarAngle={Math.PI / 2.1}
-              minPolarAngle={0.1}
-              target={[0, 1.3, 0]}
+              minDistance={1.4}
+              maxDistance={9}
+              maxPolarAngle={Math.PI / 2.05}
+              minPolarAngle={0.15}
+              target={[0, 1.05, 0]}
               enableDamping
-              dampingFactor={0.05}
+              dampingFactor={0.06}
             />
-            
-            {/* IL·LUMINACIÓ */}
-            <ambientLight intensity={0.4} />
+
+            <color attach="background" args={['#dbe4ee']} />
+
+            {/* Il·luminació clínica equilibrada (100 % local, sense HDRI remot) */}
+            <hemisphereLight args={['#eaf1f8', '#b7c2cf', 0.85]} />
             <directionalLight
-              position={[5, 8, 5]}
-              intensity={0.8}
+              position={[3.5, 5.5, 3]}
+              intensity={1.55}
               castShadow
-              shadow-mapSize={[2048, 2048]}
-              shadow-camera-far={50}
-              shadow-camera-left={-10}
-              shadow-camera-right={10}
-              shadow-camera-top={10}
-              shadow-camera-bottom={-10}
+              shadow-mapSize={[1024, 1024]}
+              shadow-bias={-0.0005}
+              shadow-camera-near={0.5}
+              shadow-camera-far={22}
+              shadow-camera-left={-6}
+              shadow-camera-right={6}
+              shadow-camera-top={6}
+              shadow-camera-bottom={-6}
             />
-            <pointLight position={[-5, 3, -5]} intensity={0.25} color="#4A90E2" />
-            <pointLight position={[3, 2, 3]} intensity={0.2} color="#FFF8E7" />
-            <spotLight
-              position={[0, 3, 2]}
-              angle={0.5}
-              penumbra={0.5}
-              intensity={0.4}
-              castShadow
-              target-position={[0, 1.2, 0]}
-            />
-            
-            <Suspense fallback={
-              <mesh>
-                <boxGeometry args={[1, 1, 1]} />
-                <meshStandardMaterial color="#4A90E2" wireframe />
-              </mesh>
-            }>
-              <Environment preset="studio" />
-              <fog attach="fog" args={['#1a1a2e', 12, 25]} />
-              
-              <ContactShadows
-                position={[0, -0.01, 0]}
-                opacity={0.4}
-                scale={20}
-                blur={2}
-                far={4}
-              />
-              
+            {/* Llum de farciment càlid suau */}
+            <pointLight position={[-3, 2.6, 2.5]} intensity={7} color="#fff3e0" distance={9} decay={2} />
+            {/* Llum de separació freda de fons */}
+            <pointLight position={[2, 2.2, -3.5]} intensity={5} color="#dbeafe" distance={9} decay={2} />
+
+            <Suspense
+              fallback={
+                <mesh>
+                  <boxGeometry args={[1, 1, 1]} />
+                  <meshStandardMaterial color="#4A90E2" wireframe />
+                </mesh>
+              }
+            >
               <DentalOffice />
-              <PatientAvatar3D />
+              <PatientAvatar3D translucent={anatomicalView} />
               <XRayUnit3D showIdealBeam={showIdealBeam} />
             </Suspense>
-            
+
             {showStats && <Stats />}
           </Canvas>
-          
+
+          {/* Botó de vista anatòmica (pell translúcida + arrels) */}
+          <button
+            type="button"
+            onClick={() => setAnatomicalView((v) => !v)}
+            aria-pressed={anatomicalView}
+            title="Alterna entre la vista normal i la vista anatòmica translúcida"
+            className={`absolute top-3 right-3 z-30 flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-md transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+              anatomicalView
+                ? 'border-sky-400/60 bg-sky-500/20 text-sky-100'
+                : 'border-slate-600/60 bg-slate-900/70 text-slate-200 hover:bg-slate-800/80'
+            }`}
+          >
+            {anatomicalView ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+            {anatomicalView ? 'Vista normal' : 'Vista anatòmica'}
+          </button>
+
           {/* EXPOSURE ANIMATION OVERLAY */}
           {isFiring && (
             <div className="absolute inset-0 pointer-events-none z-40">
