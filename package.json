@@ -1,0 +1,70 @@
+{
+  "name": "odonto-sim-dental-radiography-simulator",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Simulador 3D immersiu de radiodiagnòstic dental per al CFGS d'Higiene Bucodental (Mòdul 0732 - RA5 i RA6)",
+  "author": {
+    "name": "Josep Montañà Piqué",
+    "url": "https://github.com/jmonta23-okf"
+  },
+  "license": "GPL-3.0-or-later",
+  "licenses": [
+    {
+      "type": "GPL-3.0-or-later",
+      "url": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "scope": "Programari (codi font)"
+    },
+    {
+      "type": "CC-BY-NC-SA-4.0",
+      "url": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+      "scope": "Continguts educatius, documentació i assets"
+    }
+  ],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:alt": "vite --port 3001",
+    "dev:3002": "vite --port 3002",
+    "dev:8080": "vite --port 8080",
+    "build": "tsc -b && vite build",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@react-three/drei": "^9.108.1",
+    "@react-three/fiber": "^8.16.8",
+    "dexie": "^4.4.3",
+    "i18next": "^23.11.5",
+    "lucide-react": "^0.400.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-i18next": "^14.1.2",
+    "react-router-dom": "^6.24.0",
+    "three": "^0.166.1",
+    "zustand": "^4.5.4"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.6.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@types/three": "^0.166.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "autoprefixer": "^10.4.19",
+    "eslint": "^9.6.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.4.7",
+    "globals": "^15.8.0",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.4",
+    "typescript": "^5.5.2",
+    "typescript-eslint": "^8.61.0",
+    "vite": "^5.3.1",
+    "vitest": "^1.6.0"
+  }
+}

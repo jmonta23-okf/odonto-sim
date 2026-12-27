@@ -1,0 +1,91 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-slate-700;
+  }
+  body {
+    @apply bg-slate-900 text-white antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+}
+
+@layer components {
+  .diegetic-panel {
+    @apply bg-slate-800/90 backdrop-blur-md border border-slate-600/50 rounded-lg shadow-xl;
+  }
+  .diegetic-button {
+    @apply bg-clinical-blue hover:bg-clinical-blue/80 text-white font-medium py-2 px-4 rounded-md transition-all duration-200 active:scale-95;
+  }
+  .diegetic-button:disabled {
+    @apply bg-slate-600 cursor-not-allowed opacity-50;
+  }
+  .diegetic-button-critical {
+    @apply bg-critical-red hover:bg-critical-red/80;
+  }
+  .diegetic-button-safe {
+    @apply bg-radioprotection-green hover:bg-radioprotection-green/80;
+  }
+  .simulation-gizmo {
+    @apply absolute pointer-events-none;
+  }
+  .angle-display {
+    @apply font-mono text-sm bg-slate-900/80 px-2 py-1 rounded border border-slate-600;
+  }
+  .error-highlight {
+    @apply border-2 border-critical-red animate-pulse;
+  }
+  .success-highlight {
+    @apply border-2 border-radioprotection-green;
+  }
+}
+
+@layer utilities {
+  .text-shadow {
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #475569 #1e293b;
+  }
+}
+
+/* Animació del feix de raigs X */
+@keyframes xray-pulse {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.8; }
+}
+
+@keyframes cone-beam {
+  0% { transform: scaleY(0); opacity: 0; }
+  10% { transform: scaleY(1); opacity: 1; }
+  90% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(0); opacity: 0; }
+}
+
+@keyframes exposure-beep {
+  0% { background-color: #DC2626; }
+  50% { background-color: #F59E0B; }
+  100% { background-color: #DC2626; }
+}
+
+.animate-xray-pulse {
+  animation: xray-pulse 2s ease-in-out infinite;
+}
+
+.animate-cone-beam {
+  animation: cone-beam 3s ease-in-out;
+}
+
+.animate-exposure-beep {
+  animation: exposure-beep 0.5s ease-in-out infinite;
+}
+
+/* Assegurem que el root permeti scroll si el contingut ho requereix */
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}

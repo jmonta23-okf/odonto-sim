@@ -1,0 +1,91 @@
+# ODONTO-SIM · Registre de sessions
+
+> Registre cronològic del desenvolupament d'ODONTO-SIM (de més nou a més antic).
+> Entorn de treball: Node Linux `v26.12.1` (`export PATH=/opt/hermes/tools/node-26.12.1-linux-arm64/bin:$PATH`).
+> DoD de cada sprint: `tsc -b` 0 · `npm run lint` 0 errors · `npm test` 100 % verd · `npm run build` OK.
+
+---
+
+## Template de sessió
+
+```markdown
+### Sprint N — <Què s'ha fet> (<data>)
+- <Canvis, fitxer a fitxer>
+- **Decisions:** <per què>
+- **Bug fix:** <si n'hi ha>
+
+#### Verificació
+- `tsc -b` · `lint` · `test` · `build`
+
+#### Per al proper agent
+1. <Primera tasca prioritària>
+```
+
+---
+
+## Sprint 4 — PWA offline, GPL-3.0 íntegra, NOTICE (art. 50 RIA), docs honestos i CI (v1.0.0) — 2026-12-27
+
+- **`vite.config.ts`**: `base: './'` → **`base: '/'`** (obligatori per a `BrowserRouter` amb `/teacher/*` i `/debriefing/:id` a Cloudflare Pages). Nou plugin propi **`odontoSimServiceWorker()`** (mateix patró que FARMA-SIM): al `closeBundle` llegeix `dist/`, ordena els fitxers, calcula un SHA-256 truncat (12 hex) i escriu `dist/sw.js` amb la llista real de `PRECACHE_URLS`. Estratègies: navegació SPA *network-first* amb fallback `/index.html`; `/assets/*` *cache-first*; resta same-origin *network-first*; `activate` neteja les cachés `odonto-sim-*` antigues; `SKIP_WAITING` per missatge.
+- **PWA**: `public/manifest.json` (nom, `start_url: '/'`, `display: standalone`, `theme_color: #0066cc`, icones SVG maskable) + `index.html` amb `<link rel="manifest">` i `apple-touch-icon`; `src/main.tsx` registra `/sw.js` **només en producció**; nou `src/shared/components/PwaNotice.tsx` muntat a `App.tsx` (avís «Sense connexió» i «Nova versió disponible» amb botó «Actualitza»).
+- **i18n**: `src/i18n/config.ts` reescrit — `es` (4 → 92 claus) i `en` (20 → 92 claus) amb **paritat exacta** amb `ca` (92/92), cap valor buit; nota honesta a la capçalera i títols al selector d'idioma del Dashboard («Català (idioma complet)» / «Castellà (parcial · integral a la v1.1)»). Nou test `src/i18n/__tests__/i18n.test.ts` (4 tests).
+- **`LICENSE`**: substituït el text truncat (5,7 KB) per la **GPL-3.0 íntegra** de `/usr/share/common-licenses/GPL-3` (35.126 bytes) amb «ODONTO-SIM · Simulador de Radiodiagnòstic Dental / Copyright (C) 2026 Josep Montañà Piqué» a *How to Apply These Terms*; eliminada la menció residual de la marca del generador inicial a l'àmbit de shaders.
+- **`NOTICE.md`** (nou): declaració d'ús de la IA (**art. 50 RIA**, aplicable 02/08/2026: **sense IA en temps d'execució**; eines de desenvolupament: Google Antigravity, Hermes Agent/Kai, revisió externa assistida), privadesa/SAGA/RGPD (`[OIA-03]`, `[OIA-37]`, zero telemetria, DNI/NIE mai en clar, Pànic RGPD real), art. 32 TRLPI, canals públics (Issues/Discussions), WCAG pendent d'auditoria, limitacions conegudes.
+- **`README.md`** reescrit de zero amb la realitat verificada: PWA + Cloudflare Pages (fora Electron/`.exe`/`INSTRUCCIONS_EMPAQUETAT.md`), Node `>= 20.19` (recomanat `>= 22.12 LTS`), URL `https://github.com/jmonta23-okf/odonto-sim.git`, 9 missions, 6 insígnies, 2 patologies ocultes al motor / 6 a la llibreria docent, Beer-Lambert en CPU + Canvas 2D, 45/55 i Apte ≥ 50, Pànic RGPD, PIN docent `VITE_TEACHER_PIN`, `ca` complet / `es`-`en` parcials, PWA ~1,7 MB, sostenibilitat `[OIA-09]`, enllaços a `NOTICE.md` i `docs/PRD.md`.
+- **`IMPLEMENTATION_SUMMARY.md`**, la guia personal de la docent col·laboradora (fora del repositori) i **`docs/PRD.md`**: fora totes les ocurrències de les cites legals errònies detectades al Sprint 0 (vegeu el test de regressió), la marca del generador inicial i els enllaços trencats a `public/PRD.md` / `INSTRUCCIONS_EMPAQUETAT.md`; quadre nou «Estat real v1.0.0 vs especificació inicial» al capdamunt del PRD (què està fet i què passa a `v1.1`/`v2.0`: 15 missions, WebGL shaders, i18n integral, 10 patologies al motor, auditoria WCAG formal).
+- **`AGENTS.md`** (nou) i **`docs/SESSION_LOG.md`** (nou); **`.github/workflows/ci.yml`** (nou): `push`/`pull_request` a `main`, `permissions: contents: read`, Node 22 amb `cache: 'npm'`, `npm ci`, `npx tsc -b`, `npm run lint`, `npm test`, `npm run build`.
+
+#### Verificació
+- `npx tsc -b` → 0 errors · `npm run lint` → 0 errors (18 avisos) · `npm test` → **9 fitxers / 80 tests en verd** · `npm run build` → OK, `dist/` 1,7 MB, `dist/sw.js` generat (versió `6859ca416350`, **8 fitxers precachejats, 1.710 kB**).
+- Foto del `git init` net simulat (respectant `.gitignore`): **103 fitxers**, **1,23 MB**, el més gran `package-lock.json` (196 kB).
+
+---
+
+## Sprint 3 — Persistència real, avaluació 45/55, insígnies, tests XRayEngine i 0 errors ESLint — 2026-12-27
+
+- **`src/shared/utils/scoring.ts`** (nou): `gradeFor`, `scoreRadioprotection` (25+25+50), `scorePreClinical`, `averagePreClinical`, `scoreSimulation` (40/35/25), `computeScore` (45/55 amb fallback honest `simulationOnly`, `passed = overall ≥ 50 && inSafeZone`). Reutilitzat a `Debriefing`, `exportMetrics` i `csvExporter` (`PASS_SCORE`, `gradeFor`).
+- **`attempts` real**: camp `exposureAttempts` a Zustand, incrementat a `fireExposure` i reiniciat per sessió; fora el `attempts: 1 // TODO`.
+- **Persistència**: nou `src/data/studentProgress.ts` (`CompletedSessionRecord`, `saveCompletedSession` idempotent, `loadStudentSummary`, `xpForSession`, `levelForXP`, `normalizeMissionId`); `OdontoSimDB` **versió 2** (`analytics: 'id, studentId, missionId, missionTier, timestamp'`). `Debriefing` desa la sessió (amb `useRef` per no repetir). `Dashboard`: fora comptadors falsos (`12`, `78`, `5`, `1250`); estadístiques reals, «X/9 missions completades», targetes «✓ Completada».
+- **Insígnies** (`src/shared/utils/badges.ts`): 6 insígnies pures (`first-shot`, `radiation-guardian`, `angle-master`, `clinical-eye`, `preclinical-expert`, `bronze-complete`) + graella al Dashboard.
+- **Tests nous**: `XRayEngine.test.ts` (11), `scoring.test.ts` (11), `badges.test.ts` (12), `csvExporter.test.ts` (6) — total 8 fitxers / 76 tests. `XRayEngine` exporta `beerLambertIntensity`.
+- **ESLint 35 → 0 errors**: 32 `no-unused-vars`, 3 `no-empty-object-type` (bloc WebGPU eliminat de `vite-env.d.ts`), `exhaustive-deps` del Dashboard; import estàtic de `XRayEngine` a store i `DevPanel` (sense avís de Vite).
+
+#### Verificació
+- `tsc -b` 0 · `lint` 0 errors / 18 warnings · `test` 76/76 · `build` OK (1,7 MB).
+
+---
+
+## Sprint 2 — RGPD real, SAGA segur, «Pànic RGPD», anonimització i login docent — 2026-12-27
+
+- **SAGA**: `sagaImporter.ts` valida i detecta duplicats (NIA i document) en memòria (`Set`), però persisteix només `obfuscateDocument()` (`****678A`) o `''`; avisos sense text pla; `obfuscateDocument` idempotent.
+- **`panicRgpd.ts`** (nou): `executePanicRgpd()` esborra les BD `OdontoSimDB`, la BD amb el nom històric heretat del generador inicial, `OdontoSimTeacherDB` i les `OdontoSim*` detectades; `localStorage`; `sessionStorage`; `caches`. `clearAllData()` buida les **7** taules. `PanicRgpdButton` (diàleg en 2 passos amb `ESBORRAR`, `Escape`) al Dashboard i a `TeacherSettings`.
+- **Anonimització**: `exportMetrics` amb `{ anonymized = true, reflection }`, `sanitizeStudentAlias`, `MAX_REFLECTION_LENGTH = 1000`; commutador i `<textarea>` de reflexió al `Debriefing`; `StudentRegistrationModal` demana **codi o àlies** (rebutja espais); `jsonValidator` accepta JSON anonimitzat i `reflection`; `StudentList` mostra la reflexió en `<details>`; avís ambre `DataSensitivityWarning` a `StudentImporter`, `JSONUploader` i `ExportSAGA`.
+- **Login docent**: sense contrasenyes en clar; `login(role, pin)` amb `VITE_TEACHER_PIN`; sessió a `sessionStorage`; `RequireTeacher` protegeix `/teacher*`; `TeacherLogin` amb selector de rol + PIN.
+- **Tests nous**: `sagaImporter.test.ts` (8), `panicRgpd.test.ts` (5), `exportMetrics.test.ts` (9).
+
+#### Verificació
+- `tsc -b` 0 · `lint` 35 errors / 22 warnings (heretats) · `test` 36/36 · `build` OK (1,7 MB).
+
+---
+
+## Sprint 1 — Rigor normatiu/clínic, fixes TS (8→0), test de Biologia i build lleuger — 2026-12-27
+
+- **Cites normatives**: fora les quatre cites errònies detectades al Sprint 0 (decret inexistent de 2018, títol d'Acuicultura, instrucció del CSN de centrals nuclears i enllaç BOE erroni); per context: `RD 1085/2009` (instal·lació/raigs X), `RD 601/2019` (ALARA), `RD 1976/1999` (qualitat), `RD 1029/2022` (protecció, deroga `RD 783/2001`), `RD 769/2014` (títol), `CSN GS 5.11` i `IS-17`. `LegalFramework` amb 8 documents i test de 4 preguntes (llindar 3/4 = 75 %, reintent).
+- **Clínica**: embaràs com a alerta de justificació (no contraindicació absoluta; dosi fetal < 0,01 µSv en periapical digital), marcapassos/DAI (alerta no radiològica), bifosfonats (no contraindicació per a radiografia); `BIOLOGY_QUIZ` amb feedback.
+- **Fixes TS** (8 → 0): `PreparationPage`, `PreClinicalPhase`, `ExposurePanel`, `exportMetrics`, `JSONUploader`, `sagaImporter`; esborrat el `RadioprotectionProvider` mort.
+- **`vite.config.ts`**: `sourcemap: false`. **Test nou**: `normativeIntegrity.test.ts` (14 tests, cadenes prohibides per concatenació).
+- **Docs**: `docs/MANUAL_DOCENT.md`, `docs/GUIA_RAPIDA_DOCENT.md`, `docs/PRD.md` (mogut de `public/`).
+
+#### Verificació
+- `tsc -b` 0 · `test` 14/14 · `build` OK (4,28 s, 1,7 MB).
+
+---
+
+## Sprint 0 — Base neta web, entorn Linux, ESLint/build i lectura clínica — 2026-12-27
+
+- **Fora Electron/empaquetat**: esborrats `electron/`, `build/`, `INSTRUCCIONS_EMPAQUETAT.md`, `vite.config.js/.d.ts`, `*.tsbuildinfo`, `src/shaders/` (0 imports). `package.json` sense `electron`, `electron-builder`, `concurrently`, `wait-on`, `cross-env`, `howler`, `@react-three/postprocessing`, `dexie-react-hooks`; nou `@types/node`; scripts `lint`, `lint:fix`, `build: "tsc -b && vite build"`, `test: "vitest run"`; `engines`.
+- **`eslint.config.js`** (flat config ESLint 9) + `npm install` (371 paquets). `tsconfig.node.json` amb `emitDeclarationOnly` i sortides a `node_modules/.tmp`.
+- **`.gitignore`**, **`.env.example`**, `.env` (`VITE_DEV_MODE=false`, `VITE_DB_NAME=OdontoSimDB`), `public/favicon.svg`, `index.html`, fora la marca del generador inicial.
+- **Primera diagnosi**: `tsc` 8 errors · ESLint 45 errors/24 warnings · `build` 6,7 MB (source maps).
+
+#### Verificació
+- `npm install` OK · diagnòstic reportat (sense arreglar encara).
