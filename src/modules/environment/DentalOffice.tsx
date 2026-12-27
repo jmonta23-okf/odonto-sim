@@ -28,6 +28,7 @@ import {
   SCREEN_X,
   SAFE_ZONE_X,
   ROOM,
+  HEADREST_POSITION,
 } from '@/modules/environment/sceneLayout';
 import { ModelSlot } from '@/modules/environment/modelSlots';
 
@@ -225,8 +226,8 @@ export const DentalOffice: React.FC = () => {
             <RoundedBox args={[0.42, 0.66, 0.06]} radius={0.05} smoothness={4} position={[0, 0.0, 0.05]} material={mats.cushion} />
           </group>
 
-          {/* Reposacaps */}
-          <group position={[0, 1.37, -0.15]} rotation={[-0.3, 0, 0]}>
+          {/* Reposacaps: el coixí blau rep el clatell del pacient */}
+          <group position={HEADREST_POSITION} rotation={[-0.3, 0, 0]}>
             <RoundedBox args={[0.28, 0.19, 0.1]} radius={0.06} smoothness={4} castShadow material={mats.shell} />
             <RoundedBox args={[0.22, 0.13, 0.05]} radius={0.04} smoothness={3} position={[0, 0, 0.05]} material={mats.cushionDark} />
           </group>

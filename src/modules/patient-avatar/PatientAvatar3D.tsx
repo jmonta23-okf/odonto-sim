@@ -1,17 +1,16 @@
 /**
- * Fantoma clínic 3D del pacient (v4.0 — arbre únic, zero peces flotants)
+ * Fantoma clínic 3D del pacient (v5.0 — anatomia neta: coll, cara i boca)
  *
- * Jerarquia: patientRoot → torsoGroup → neckGroup → headGroup.
- * - El cap és una peça coherent (cranium + cara + mandíbula encastada) amb la
- *   cavitat oral al terç inferior de la cara, amb arcades superior i inferior
- *   a dins.
- * - Ulls, celles, orelles, nas i cabell van ancorats a la superfície del cap.
- * - Torso, braços i cames es recolzen sobre el seient, el respatller i els
- *   reposabraços de la butaca (coordenades de sceneLayout.ts).
- * - Armilla de plom i collar tiroidal ajustats al pit i al coll.
- * - Animacions: respiració, parpelleig, tremolor per incomoditat, obertura de
- *   mandíbula en col·locar el receptor i reflex de nàusea (gagReflex).
- * - Prop `translucent`: vista anatòmica (pell translúcida + arrels dentals).
+ * Jerarquia única: patientRoot → torsoGroup → neckGroup → headGroup → jawGroup.
+ * - Coll cilíndric visible (~0,10 m) entre les espatlles i el mentó.
+ * - Crani llis amb el cabell només al cim i al clatell (casquet 1,04× el crani,
+ *   inclinat enrere: mai no tapa el front ni els ulls).
+ * - Cara simètrica: ulls amb parpella, celles, nas integrat i orelles.
+ * - Boca ampla i horitzontal (sense torus): cavitat fosca, llavis en càpsula,
+ *   arcades nítides dins l'obertura i dent objectiu FDI destacada.
+ * - Espatlles amb càpsula iugular, braços recolzats als reposabraços, cames i
+ *   peus al reposapeus.
+ * - Collar tiroidal fi a la base del coll i armilla de plom en dos panells fins.
  *
  * © ODONTO-SIM v1.0 - Josep Montañà Piqué · GPL-3.0
  */
@@ -22,6 +21,13 @@ import * as THREE from 'three';
 import { useSimulationStore } from '@/shared/hooks/useSimulationStore';
 import { clinicalAudio } from '@/shared/utils/ClinicalAudio';
 import { PATIENT_ROOT } from '@/modules/environment/sceneLayout';
+import {
+  PATIENT_GEOMETRY as G,
+  HEAD_RADIUS,
+  HEAD_SCALE,
+  CRANIUM_OFFSET,
+  HAIR,
+} from '@/modules/patient-avatar/patientGeometry';
 
 export interface PatientAvatar3DProps {
   /** Vista anatòmica: pell translúcida per veure arrels i el feix */
@@ -31,29 +37,29 @@ export interface PatientAvatar3DProps {
 // Colors de teixits
 const SKIN_COLOR = '#E8BE9B';
 const SKIN_SHADE = '#D9A87F';
-const LIP_COLOR = '#C1696B';
-const GUM_COLOR = '#D98A8C';
-const TOOTH_COLOR = '#FFFBF2';
+const LIP_COLOR = '#CC8078';
+const GUM_COLOR = '#D98C88';
+const TOOTH_COLOR = '#F3F0E8';
 const TOOTH_RESTORATION = '#B9BDC4';
 const TONGUE_COLOR = '#C76566';
 const HAIR_COLOR = '#3B2A20';
 const EYE_WHITE = '#FAFAFA';
 const IRIS_COLOR = '#4E6E58';
-const PUPIL_COLOR = '#0E0E0E';
-const CAVITY_COLOR = '#3D1A1E';
+const CAVITY_COLOR = '#3B1D24';
 const GOWN_COLOR = '#9FB8D1';
 const GOWN_SHADE = '#8AA6C2';
+const LEAD_COLOR = '#475569';
 
-// Dimensions dentals (semàntica: 8 peces per arcada, d'incisiva a molar)
+// Dimensions dentals (8 peces per arcada: incisiva central → molar)
 const TOOTH_SIZES: Array<{ w: number; h: number; d: number }> = [
-  { w: 0.0165, h: 0.019, d: 0.0115 },
-  { w: 0.0130, h: 0.017, d: 0.0105 },
-  { w: 0.0140, h: 0.021, d: 0.0115 },
-  { w: 0.0140, h: 0.016, d: 0.0130 },
-  { w: 0.0140, h: 0.016, d: 0.0130 },
-  { w: 0.0170, h: 0.014, d: 0.0160 },
-  { w: 0.0170, h: 0.014, d: 0.0160 },
-  { w: 0.0150, h: 0.013, d: 0.0150 },
+  { w: 0.0155, h: 0.017, d: 0.0105 },
+  { w: 0.0125, h: 0.015, d: 0.0100 },
+  { w: 0.0132, h: 0.018, d: 0.0105 },
+  { w: 0.0132, h: 0.0145, d: 0.0120 },
+  { w: 0.0132, h: 0.0145, d: 0.0120 },
+  { w: 0.0155, h: 0.0135, d: 0.0140 },
+  { w: 0.0155, h: 0.0135, d: 0.0140 },
+  { w: 0.0140, h: 0.0125, d: 0.0135 },
 ];
 
 interface ToothSpec {
@@ -66,14 +72,20 @@ interface ToothSpec {
   index: number;
 }
 
-/** Construeix una arcada de 8 peces en arc semicircular dins la cavitat oral */
-function buildArch(y: number, radius: number, factor: number, teeth: Array<{ restoration?: unknown }> | undefined, offset: number): ToothSpec[] {
+/** Arcada de 8 peces en semicercle, encaixada dins la cavitat oral */
+function buildArch(
+  y: number,
+  radius: number,
+  factor: number,
+  teeth: Array<{ restoration?: unknown }> | undefined,
+  offset: number
+): ToothSpec[] {
   const out: ToothSpec[] = [];
   for (let i = 0; i < 8; i++) {
     const size = TOOTH_SIZES[i < 4 ? i : 7 - (i - 4)];
     const angle = ((i - 3.5) / 4) * (Math.PI * 0.5);
     const x = Math.sin(angle) * radius;
-    const z = Math.cos(angle) * radius * 0.62 + 0.048;
+    const z = Math.cos(angle) * radius * 0.62 + 0.046;
     const data = teeth?.[i + offset];
     out.push({
       pos: [x, y, z],
@@ -120,7 +132,6 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
   const targetRef = useRef<THREE.Group>(null);
   const gagRef = useRef<{ triggered: boolean; time: number }>({ triggered: false, time: 0 });
 
-  // Materials compartits (es refan en canviar la vista translúcida)
   const mats = useMemo(() => {
     const skinOpts = {
       color: SKIN_COLOR,
@@ -142,9 +153,9 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
       }),
       gownShade: new THREE.MeshStandardMaterial({ color: GOWN_SHADE, roughness: 0.85 }),
       hair: new THREE.MeshStandardMaterial({ color: HAIR_COLOR, roughness: 0.9 }),
-      lip: new THREE.MeshStandardMaterial({ color: LIP_COLOR, roughness: 0.6 }),
+      lip: new THREE.MeshStandardMaterial({ color: LIP_COLOR, roughness: 0.55 }),
       gum: new THREE.MeshStandardMaterial({ color: GUM_COLOR, roughness: 0.7 }),
-      tooth: new THREE.MeshStandardMaterial({ color: TOOTH_COLOR, roughness: 0.35, metalness: 0.05 }),
+      tooth: new THREE.MeshStandardMaterial({ color: TOOTH_COLOR, roughness: 0.3, metalness: 0.04 }),
       restoration: new THREE.MeshStandardMaterial({ color: TOOTH_RESTORATION, roughness: 0.4, metalness: 0.3 }),
       root: new THREE.MeshStandardMaterial({ color: '#E7D2A8', roughness: 0.8 }),
       rootTarget: new THREE.MeshStandardMaterial({
@@ -155,14 +166,14 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
       }),
       cavity: new THREE.MeshStandardMaterial({ color: CAVITY_COLOR, roughness: 0.95 }),
       tongue: new THREE.MeshStandardMaterial({ color: TONGUE_COLOR, roughness: 0.8 }),
-      eyeWhite: new THREE.MeshStandardMaterial({ color: EYE_WHITE, roughness: 0.3 }),
-      iris: new THREE.MeshStandardMaterial({ color: IRIS_COLOR, roughness: 0.35 }),
-      pupil: new THREE.MeshStandardMaterial({ color: PUPIL_COLOR, roughness: 0.4 }),
-      lead: new THREE.MeshStandardMaterial({ color: '#2E3A47', roughness: 0.95, metalness: 0.12 }),
-      leadTrim: new THREE.MeshStandardMaterial({ color: '#3F4C5B', roughness: 0.9 }),
+      eyeWhite: new THREE.MeshStandardMaterial({ color: EYE_WHITE, roughness: 0.25 }),
+      iris: new THREE.MeshStandardMaterial({ color: IRIS_COLOR, roughness: 0.3 }),
+      pupil: new THREE.MeshStandardMaterial({ color: '#0E0E0E', roughness: 0.35 }),
+      lead: new THREE.MeshStandardMaterial({ color: LEAD_COLOR, roughness: 0.9, metalness: 0.15 }),
+      leadTrim: new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.9 }),
       receptor: new THREE.MeshStandardMaterial({
         color: '#1F2937',
-        metalness: 0.5,
+        metalness: 0.45,
         roughness: 0.35,
         emissive: '#0066CC',
         emissiveIntensity: 0.35,
@@ -180,19 +191,16 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
   useFrame((state) => {
     const time = state.clock.elapsedTime;
 
-    // Respiració suau
     if (torsoRef.current) {
       torsoRef.current.position.y = Math.sin(time * 0.9) * 0.003;
     }
 
-    // Parpelleig
     if (eyeLRef.current && eyeRRef.current) {
-      const blink = Math.sin(time * 0.35) > 0.985 ? 0.1 : 1;
+      const blink = Math.sin(time * 0.35) > 0.985 ? 0.12 : 1;
       eyeLRef.current.scale.y = blink;
       eyeRRef.current.scale.y = blink;
     }
 
-    // Tremolor d'incomoditat + reflex de nàusea
     if (headRef.current) {
       let shakeX = 0;
       let shakeY = 0;
@@ -207,8 +215,8 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
       if (gagRef.current.triggered) {
         gagRef.current.time += 0.016;
         if (gagRef.current.time < 2.0) {
-          shakeY = Math.sin(gagRef.current.time * 15) * 0.012;
-          tiltZ = Math.sin(gagRef.current.time * 10) * 0.05;
+          shakeY = Math.sin(gagRef.current.time * 15) * 0.01;
+          tiltZ = Math.sin(gagRef.current.time * 10) * 0.045;
         } else {
           gagRef.current.triggered = false;
           gagRef.current.time = 0;
@@ -216,20 +224,21 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
       }
 
       headRef.current.position.x = THREE.MathUtils.lerp(headRef.current.position.x, shakeX, 0.25);
-      headRef.current.position.y = THREE.MathUtils.lerp(headRef.current.position.y, shakeY, 0.25);
+      headRef.current.position.y = THREE.MathUtils.lerp(
+        headRef.current.position.y,
+        G.HEAD_LOCAL_Y - G.NECK_BASE_Y + shakeY,
+        0.25
+      );
       headRef.current.rotation.z = THREE.MathUtils.lerp(headRef.current.rotation.z, tiltZ, 0.2);
     }
 
-    // Obertura de mandíbula (boca oberta quan hi ha receptor)
     if (jawRef.current) {
       const targetAngle = receptorPlaced ? -0.24 : -0.02;
       jawRef.current.rotation.x = THREE.MathUtils.lerp(jawRef.current.rotation.x, targetAngle, 0.08);
     }
 
-    // Pols de la dent objectiu
     if (targetRef.current) {
-      const pulse = 1 + Math.sin(time * 3.5) * 0.12;
-      targetRef.current.scale.setScalar(pulse);
+      targetRef.current.scale.setScalar(1 + Math.sin(time * 3.5) * 0.12);
     }
   });
 
@@ -243,8 +252,8 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
 
   const { upperTeeth, lowerTeeth } = useMemo(
     () => ({
-      upperTeeth: buildArch(0.004, 0.036, 1, patient?.teeth, 0),
-      lowerTeeth: buildArch(-0.006, 0.034, 0.93, patient?.teeth, 8),
+      upperTeeth: buildArch(-0.029, 0.036, 1, patient?.teeth, 0),
+      lowerTeeth: buildArch(0.003, 0.034, 0.94, patient?.teeth, 8),
     }),
     [patient]
   );
@@ -254,59 +263,48 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
   const { leadApronPlaced, thyroidCollarPlaced } = radioprotection.patientProtection;
   const { arch: targetArch, index: targetIndex } = fdiSlot(scenario?.clinicalRequest?.tooth);
   const showTarget = Boolean(scenario) && (currentPhase === 'positioning' || showIdealBeam);
-  const receptorWidth = receptorSize === 0 ? 0.028 : receptorSize === 1 ? 0.034 : 0.04;
-  const receptorHeight = receptorSize === 0 ? 0.038 : receptorSize === 1 ? 0.046 : 0.054;
+  const receptorWidth = receptorSize === 0 ? 0.026 : receptorSize === 1 ? 0.032 : 0.038;
+  const receptorHeight = receptorSize === 0 ? 0.036 : receptorSize === 1 ? 0.044 : 0.052;
   const isChild = patient.type === 'child';
+  const headRelY = G.HEAD_LOCAL_Y - G.NECK_BASE_Y;
 
   return (
     <group name="patientRoot" position={PATIENT_ROOT}>
-      {/* ============================================ */}
-      {/* TORSO, BRAÇOS I CAMES */}
-      {/* ============================================ */}
       <group ref={torsoRef} name="torsoGroup">
         {/* Pelvis recolzat sobre el seient (seient a 0,61 m) */}
-        <RoundedBox args={[0.34, 0.14, 0.26]} radius={0.06} smoothness={3} position={[0, 0.055, 0]} castShadow material={mats.gown} />
+        <RoundedBox args={[0.33, 0.14, 0.26]} radius={0.06} smoothness={3} position={[0, 0.055, 0]} castShadow material={mats.gown} />
 
         {/* Tronc (bata clínica) */}
         <RoundedBox
-          args={[isChild ? 0.3 : 0.35, isChild ? 0.4 : 0.46, 0.21]}
+          args={[isChild ? 0.3 : 0.34, G.CHEST_HEIGHT, 0.21]}
           radius={0.09}
           smoothness={4}
-          position={[0, 0.3, -0.012]}
-          rotation={[-0.06, 0, 0]}
+          position={[0, G.CHEST_CENTER_Y, -0.012]}
           castShadow
           material={mats.gown}
         />
 
-        {/* Espatlles */}
-        <mesh position={[-0.158, 0.465, -0.015]} scale={[1, 0.9, 0.95]} castShadow material={mats.gown}>
-          <sphereGeometry args={[0.075, 20, 16]} />
-        </mesh>
-        <mesh position={[0.158, 0.465, -0.015]} scale={[1, 0.9, 0.95]} castShadow material={mats.gown}>
-          <sphereGeometry args={[0.075, 20, 16]} />
+        {/* Espatlles: càpsula iugular que uneix coll i braços (sense esferes) */}
+        <mesh
+          position={[0, G.SHOULDER_YOKE_Y, -0.014]}
+          rotation={[0, 0, Math.PI / 2]}
+          castShadow
+          material={mats.gown}
+        >
+          <capsuleGeometry args={[G.SHOULDER_YOKE_RADIUS, G.SHOULDER_YOKE_LENGTH, 10, 20]} />
         </mesh>
 
-        {/* Braços: braç superior, avantbraç recolzat al reposabraç i mà */}
+        {/* Braços: braç superior, avantbraç al reposabraç i mà */}
         {[-1, 1].map((side) => (
           <group key={`arm-${side}`}>
-            <mesh
-              position={[side * 0.196, 0.315, 0.005]}
-              rotation={[0.12, 0, side * 0.08]}
-              castShadow
-              material={mats.skin}
-            >
-              <capsuleGeometry args={[0.037, 0.24, 8, 16]} />
+            <mesh position={[side * 0.186, 0.33, 0.0]} rotation={[0.1, 0, side * 0.05]} castShadow material={mats.gown}>
+              <capsuleGeometry args={[0.034, 0.2, 8, 16]} />
             </mesh>
-            <mesh
-              position={[side * 0.206, 0.185, 0.185]}
-              rotation={[1.32, 0, 0]}
-              castShadow
-              material={mats.skin}
-            >
-              <capsuleGeometry args={[0.033, 0.22, 8, 16]} />
+            <mesh position={[side * 0.2, 0.185, 0.185]} rotation={[1.32, 0, 0]} castShadow material={mats.skin}>
+              <capsuleGeometry args={[0.031, 0.2, 8, 16]} />
             </mesh>
-            <mesh position={[side * 0.205, 0.165, 0.315]} scale={[0.85, 0.55, 1.15]} castShadow material={mats.skin}>
-              <sphereGeometry args={[0.042, 16, 12]} />
+            <mesh position={[side * 0.2, 0.165, 0.305]} scale={[0.85, 0.55, 1.15]} castShadow material={mats.skin}>
+              <sphereGeometry args={[0.04, 16, 12]} />
             </mesh>
           </group>
         ))}
@@ -332,118 +330,156 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
         ))}
 
         {/* ============================================ */}
-        {/* COLL I CAP (neckGroup → headGroup) */}
+        {/* COLL (neckGroup) → CAP (headGroup) → MANDÍBULA */}
         {/* ============================================ */}
-        <group name="neckGroup" position={[0, 0.55, 0.0]}>
-          {/* Coll */}
-          <mesh position={[0, 0.055, 0]} castShadow material={mats.skin}>
-            <cylinderGeometry args={[0.048, 0.056, 0.16, 20]} />
+        <group name="neckGroup" position={[0, G.NECK_BASE_Y, 0]}>
+          {/* Coll cilíndric: de dins del tors fins dins del crani */}
+          <mesh
+            position={[0, (G.NECK_TOP_Y - G.NECK_BASE_Y) / 2, 0]}
+            castShadow
+            material={mats.skin}
+          >
+            <cylinderGeometry args={[G.NECK_RADIUS * 0.96, G.NECK_RADIUS * 1.08, G.NECK_TOP_Y - G.NECK_BASE_Y, 24]} />
           </mesh>
 
-          {/* Collar tiroidal (sobre el coll, tancat al davant) */}
+          {/* Collar tiroidal: banda fina a la base del coll */}
           {thyroidCollarPlaced && (
-            <group position={[0, 0.06, 0.004]}>
-              <mesh rotation={[Math.PI / 2, 0, 0]} castShadow material={mats.lead}>
-                <torusGeometry args={[0.062, 0.021, 12, 24]} />
+            <group position={[0, G.COLLAR_Y - G.NECK_BASE_Y, 0.002]}>
+              <mesh castShadow material={mats.lead}>
+                <cylinderGeometry args={[G.COLLAR_RADIUS, G.COLLAR_RADIUS + 0.003, G.COLLAR_HEIGHT, 28, 1, true]} />
               </mesh>
-              <mesh position={[0.052, 0, 0.03]} rotation={[0, 0, 0.5]} material={mats.leadTrim}>
-                <boxGeometry args={[0.02, 0.016, 0.024]} />
-              </mesh>
-              <mesh position={[0, -0.03, 0.062]}>
-                <circleGeometry args={[0.011, 16]} />
+              <mesh position={[0, 0, G.COLLAR_RADIUS]}>
+                <circleGeometry args={[0.009, 14]} />
                 <meshStandardMaterial color="#F59E0B" emissive="#F59E0B" emissiveIntensity={0.4} />
               </mesh>
             </group>
           )}
 
           {/* ============================================ */}
-          {/* HEAD GROUP: cranium, cara, ulls, nas, orelles, cabell */}
+          {/* CAP */}
           {/* ============================================ */}
-          <group ref={headRef} name="headGroup" position={[0, 0.105, -0.005]}>
-            {/* Cranium */}
-            <mesh scale={[0.94, 1.06, 1.0]} position={[0, 0.022, -0.004]} castShadow material={mats.skin}>
-              <sphereGeometry args={[0.098, 32, 24]} />
-            </mesh>
-
-            {/* Cara / galtes (encastada al cranium) */}
-            <mesh scale={[0.9, 0.86, 0.92]} position={[0, -0.03, 0.012]} castShadow material={mats.skin}>
-              <sphereGeometry args={[0.082, 28, 20]} />
-            </mesh>
-
-            {/* Cabell: casquet arrapat al crani (tapat a la cara) */}
-            <mesh position={[0, 0.03, -0.008]} rotation={[0.32, 0, 0]} castShadow material={mats.hair}>
-              <sphereGeometry args={[0.105, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
-            </mesh>
-            {/* Floc posterior (darrere del crani) */}
-            <mesh position={[0, 0.0, -0.03]} scale={[0.95, 1.0, 0.7]} castShadow material={mats.hair}>
-              <sphereGeometry args={[0.098, 24, 16]} />
-            </mesh>
-
-            {/* Orelles */}
-            {[-1, 1].map((side) => (
-              <mesh
-                key={`ear-${side}`}
-                position={[side * 0.093, 0.008, 0.0]}
-                scale={[0.32, 1.0, 0.72]}
-                castShadow
-                material={mats.skin}
-              >
-                <sphereGeometry args={[0.026, 16, 12]} />
+          <group ref={headRef} name="headGroup" position={[0, headRelY, 0]} rotation={[-0.05, 0, 0]}>
+            {/* Crani net i llis */}
+            <group position={CRANIUM_OFFSET} scale={HEAD_SCALE}>
+              <mesh castShadow material={mats.skin}>
+                <sphereGeometry args={[HEAD_RADIUS, 36, 28]} />
               </mesh>
-            ))}
+            </group>
 
-            {/* Ulls (escleròtica, iris i pupil) */}
-            {[-1, 1].map((side) => (
-              <group key={`eye-${side}`} position={[side * 0.037, 0.03, 0.074]}>
-                <mesh ref={side < 0 ? eyeLRef : eyeRRef} material={mats.eyeWhite}>
-                  <sphereGeometry args={[0.0135, 20, 16]} />
-                </mesh>
-                <mesh position={[0, 0, 0.0085]} material={mats.iris}>
-                  <sphereGeometry args={[0.0075, 16, 12]} />
-                </mesh>
-                <mesh position={[0, 0, 0.0115]} material={mats.pupil}>
-                  <sphereGeometry args={[0.0038, 12, 10]} />
-                </mesh>
-                {/* Celles */}
-                <RoundedBox
-                  args={[0.03, 0.006, 0.008]}
-                  radius={0.0025}
-                  smoothness={2}
-                  position={[0, 0.024, 0.006]}
-                  rotation={[0, 0, side * 0.12]}
-                  material={mats.hair}
+            {/* Cabell: casquet al cim (inclinat enrere) + floc del clatell */}
+            <group position={HAIR.center} scale={[HEAD_SCALE[0] * HAIR.scaleFactor, HEAD_SCALE[1] * HAIR.scaleFactor, HEAD_SCALE[2] * HAIR.scaleFactor]}>
+              <mesh rotation={[HAIR.tiltX, 0, 0]} castShadow material={mats.hair}>
+                <sphereGeometry args={[HEAD_RADIUS, 36, 20, 0, Math.PI * 2, 0, HAIR.thetaLength]} />
+              </mesh>
+              <mesh rotation={[0.08, 0, 0]} castShadow material={mats.hair}>
+                <sphereGeometry
+                  args={[
+                    HEAD_RADIUS,
+                    28,
+                    16,
+                    Math.PI,
+                    Math.PI,
+                    HAIR.nape.thetaStart,
+                    HAIR.nape.thetaLength,
+                  ]}
                 />
+              </mesh>
+            </group>
+
+            {/* Cara / galtes */}
+            <mesh position={[0, -0.026, 0.016]} scale={[0.88, 0.82, 0.9]} castShadow material={mats.skin}>
+              <sphereGeometry args={[0.082, 30, 22]} />
+            </mesh>
+
+            {/* Orelles encastades */}
+            {[-1, 1].map((side) => (
+              <group key={`ear-${side}`} position={[side * G.EAR.x, G.EAR.y, G.EAR.z]}>
+                <mesh scale={[0.3, 1, 0.72]} castShadow material={mats.skin}>
+                  <sphereGeometry args={[G.EAR.radius, 18, 14]} />
+                </mesh>
+                <mesh position={[side * 0.004, 0, 0.004]} scale={[0.22, 0.62, 0.5]} material={mats.skinShade}>
+                  <sphereGeometry args={[G.EAR.radius, 14, 10]} />
+                </mesh>
               </group>
             ))}
 
-            {/* Nas */}
+            {/* Ulls: escleròtica, iris, pupil·la, reflex i parpella superior */}
+            {[-1, 1].map((side) => (
+              <group key={`eye-${side}`} position={[side * G.EYE.x, G.EYE.y, G.EYE.z]}>
+                <mesh ref={side < 0 ? eyeLRef : eyeRRef} material={mats.eyeWhite}>
+                  <sphereGeometry args={[G.EYE.radius, 22, 16]} />
+                </mesh>
+                <mesh position={[0, 0, 0.0082]} material={mats.iris}>
+                  <sphereGeometry args={[0.0068, 16, 12]} />
+                </mesh>
+                <mesh position={[0, 0, 0.0108]} material={mats.pupil}>
+                  <sphereGeometry args={[0.0035, 12, 10]} />
+                </mesh>
+                <mesh position={[side * 0.0026, 0.0026, 0.0122]}>
+                  <sphereGeometry args={[0.0016, 8, 8]} />
+                  <meshBasicMaterial color="#FFFFFF" />
+                </mesh>
+                {/* Parpella superior */}
+                <mesh position={[0, 0.0072, 0.0018]} scale={[1.06, 0.5, 0.72]} material={mats.skinShade}>
+                  <sphereGeometry args={[G.EYE.radius, 18, 12]} />
+                </mesh>
+              </group>
+            ))}
+
+            {/* Celles (terç mig, per sota de la línia del cabell) */}
+            {[-1, 1].map((side) => (
+              <RoundedBox
+                key={`brow-${side}`}
+                args={[G.BROW.width, G.BROW.height, 0.008]}
+                radius={0.0024}
+                smoothness={2}
+                position={[side * G.BROW.x, G.BROW.y, G.BROW.z]}
+                rotation={[0, 0, side * 0.12]}
+                material={mats.hair}
+              />
+            ))}
+
+            {/* Nas: pont integrat + punta + aletes */}
             <RoundedBox
-              args={[0.022, 0.05, 0.03]}
-              radius={0.009}
+              args={[0.019, 0.05, 0.026]}
+              radius={0.008}
               smoothness={3}
-              position={[0, -0.002, 0.083]}
-              rotation={[-0.16, 0, 0]}
+              position={[0, 0.0, 0.076]}
+              rotation={[-0.18, 0, 0]}
               castShadow
               material={mats.skinShade}
             />
-            <mesh position={[0, -0.024, 0.094]} scale={[0.95, 0.9, 1.05]} castShadow material={mats.skinShade}>
-              <sphereGeometry args={[0.017, 16, 12]} />
+            <mesh position={[0, -0.023, 0.088]} scale={[0.95, 0.9, 1.05]} castShadow material={mats.skinShade}>
+              <sphereGeometry args={[0.0145, 16, 12]} />
+            </mesh>
+            {[-1, 1].map((side) => (
+              <mesh key={`nostril-${side}`} position={[side * 0.012, -0.027, 0.082]} scale={[1, 0.85, 1]} material={mats.skinShade}>
+                <sphereGeometry args={[0.0085, 14, 10]} />
+              </mesh>
+            ))}
+
+            {/* ============================================ */}
+            {/* BOCA: cavitat ampla, llavis en càpsula i arcades */}
+            {/* ============================================ */}
+            {/* Cavitat oral fosca */}
+            <mesh position={[0, G.MOUTH.y, 0.048]} scale={[1.25, 0.62, 0.62]} material={mats.cavity}>
+              <sphereGeometry args={[0.04, 24, 18]} />
             </mesh>
 
-            {/* Cavitat oral (terç inferior de la cara) */}
-            <mesh position={[0, -0.046, 0.05]} scale={[1.18, 0.62, 0.7]} material={mats.cavity}>
-              <sphereGeometry args={[0.043, 24, 16]} />
+            {/* Llavi superior: càpsula horitzontal ampla */}
+            <mesh position={[0, -0.0275, 0.079]} rotation={[0, 0, Math.PI / 2]} castShadow material={mats.lip}>
+              <capsuleGeometry args={[0.0095, 0.05, 8, 16]} />
             </mesh>
-
-            {/* Llavis (obertura ovalada) */}
-            <mesh position={[0, -0.046, 0.077]} scale={[1.16, 0.62, 1]}>
-              <torusGeometry args={[0.036, 0.011, 12, 28]} />
-              <primitive object={mats.lip} attach="material" />
-            </mesh>
+            {/* Cantonades de la boca */}
+            {[-1, 1].map((side) => (
+              <mesh key={`corner-${side}`} position={[side * 0.037, -0.038, 0.072]} material={mats.lip}>
+                <sphereGeometry args={[0.008, 12, 10]} />
+              </mesh>
+            ))}
 
             {/* Geniva superior */}
-            <mesh position={[0, -0.019, 0.05]} scale={[1.05, 0.42, 0.62]} material={mats.gum}>
-              <sphereGeometry args={[0.038, 20, 14]} />
+            <mesh position={[0, -0.021, 0.05]} scale={[1.08, 0.4, 0.6]} material={mats.gum}>
+              <sphereGeometry args={[0.036, 20, 14]} />
             </mesh>
 
             {/* Arcada superior */}
@@ -451,18 +487,18 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
               const isTarget = targetArch === 'upper' && targetIndex === tooth.index;
               return (
                 <group key={`upper-${tooth.index}`} position={tooth.pos} rotation={[0, tooth.rotY, 0]}>
-                  <mesh castShadow material={tooth.color === TOOTH_COLOR ? mats.tooth : mats.restoration}>
+                  <mesh material={tooth.color === TOOTH_COLOR ? mats.tooth : mats.restoration}>
                     <boxGeometry args={[tooth.w, tooth.h, tooth.d]} />
                   </mesh>
                   {translucent && (
-                    <mesh position={[0, tooth.h / 2 + 0.012, 0]} material={isTarget ? mats.rootTarget : mats.root}>
-                      <coneGeometry args={[0.0042, 0.024, 8]} />
+                    <mesh position={[0, tooth.h / 2 + 0.011, 0]} material={isTarget ? mats.rootTarget : mats.root}>
+                      <coneGeometry args={[0.004, 0.022, 8]} />
                     </mesh>
                   )}
                   {showTarget && isTarget && (
                     <group ref={targetRef}>
                       <mesh rotation={[Math.PI / 2, 0, 0]}>
-                        <torusGeometry args={[tooth.w * 0.95, 0.0018, 8, 20]} />
+                        <torusGeometry args={[tooth.w * 0.95, 0.0016, 8, 20]} />
                         <meshBasicMaterial color={showIdealBeam ? '#34D399' : '#38BDF8'} transparent opacity={0.95} />
                       </mesh>
                     </group>
@@ -472,34 +508,40 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
             })}
 
             {/* ============================================ */}
-            {/* MANDÍBULA (jawRef) amb mentó, llengua i arcada inferior */}
+            {/* MANDÍBULA (jawRef): mentó, llavi inferior, arcada */}
             {/* ============================================ */}
-            <group ref={jawRef} name="jawGroup" position={[0, -0.052, -0.012]}>
+            <group ref={jawRef} name="jawGroup" position={G.JAW_PIVOT}>
               {/* Mentó i mandíbula encastats a la cara */}
-              <mesh position={[0, -0.026, 0.04]} scale={[0.84, 0.66, 0.78]} castShadow material={mats.skin}>
-                <sphereGeometry args={[0.058, 24, 18]} />
+              <mesh position={[0, -0.023, 0.04]} scale={[0.82, 0.7, 0.8]} castShadow material={mats.skin}>
+                <sphereGeometry args={[0.058, 26, 20]} />
               </mesh>
+
+              {/* Llavi inferior (mou amb la mandíbula) */}
+              <mesh position={[0, -0.0075, 0.0875]} rotation={[0, 0, Math.PI / 2]} castShadow material={mats.lip}>
+                <capsuleGeometry args={[0.0115, 0.048, 8, 16]} />
+              </mesh>
+
               {/* Geniva inferior */}
-              <mesh position={[0, 0.04, 0.058]} scale={[1.0, 0.4, 0.6]} material={mats.gum}>
-                <sphereGeometry args={[0.036, 20, 14]} />
+              <mesh position={[0, 0.011, 0.05]} scale={[1.02, 0.38, 0.58]} material={mats.gum}>
+                <sphereGeometry args={[0.034, 20, 14]} />
               </mesh>
 
               {lowerTeeth.map((tooth) => {
                 const isTarget = targetArch === 'lower' && targetIndex === tooth.index;
                 return (
-                  <group key={`lower-${tooth.index}`} position={[tooth.pos[0], tooth.pos[1] + 0.046, tooth.pos[2] + 0.008]} rotation={[0, tooth.rotY, 0]}>
-                    <mesh castShadow material={tooth.color === TOOTH_COLOR ? mats.tooth : mats.restoration}>
+                  <group key={`lower-${tooth.index}`} position={tooth.pos} rotation={[0, tooth.rotY, 0]}>
+                    <mesh material={tooth.color === TOOTH_COLOR ? mats.tooth : mats.restoration}>
                       <boxGeometry args={[tooth.w, tooth.h, tooth.d]} />
                     </mesh>
                     {translucent && (
-                      <mesh position={[0, -tooth.h / 2 - 0.011, 0]} rotation={[Math.PI, 0, 0]} material={isTarget ? mats.rootTarget : mats.root}>
-                        <coneGeometry args={[0.004, 0.022, 8]} />
+                      <mesh position={[0, -tooth.h / 2 - 0.01, 0]} rotation={[Math.PI, 0, 0]} material={isTarget ? mats.rootTarget : mats.root}>
+                        <coneGeometry args={[0.0038, 0.02, 8]} />
                       </mesh>
                     )}
                     {showTarget && isTarget && (
                       <group ref={targetRef}>
                         <mesh rotation={[Math.PI / 2, 0, 0]}>
-                          <torusGeometry args={[tooth.w * 0.95, 0.0018, 8, 20]} />
+                          <torusGeometry args={[tooth.w * 0.95, 0.0016, 8, 20]} />
                           <meshBasicMaterial color={showIdealBeam ? '#34D399' : '#38BDF8'} transparent opacity={0.95} />
                         </mesh>
                       </group>
@@ -510,15 +552,15 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
 
               {/* Llengua (visible amb la boca oberta) */}
               {receptorPlaced && (
-                <mesh position={[0, 0.028, 0.068]} scale={[1.1, 0.4, 1.2]} material={mats.tongue}>
-                  <sphereGeometry args={[0.028, 16, 12]} />
+                <mesh position={[0, 0.016, 0.062]} scale={[1.05, 0.38, 1.15]} material={mats.tongue}>
+                  <sphereGeometry args={[0.026, 16, 12]} />
                 </mesh>
               )}
 
               {/* Receptor intraoral */}
               {receptorPlaced && (
-                <group position={[0, 0.058, 0.086]}>
-                  <mesh castShadow material={mats.receptor}>
+                <group position={[0, 0.016, 0.082]}>
+                  <mesh material={mats.receptor}>
                     <boxGeometry args={[receptorWidth, receptorHeight, 0.005]} />
                   </mesh>
                   <mesh position={[0, 0, 0.003]}>
@@ -531,8 +573,8 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
 
             {/* Reflex de nàusea: halo vermell sobre la boca */}
             {gagRef.current.triggered && (
-              <mesh position={[0, -0.046, 0.095]} rotation={[0, 0, 0]}>
-                <ringGeometry args={[0.045, 0.06, 20]} />
+              <mesh position={[0, G.MOUTH.y, 0.096]}>
+                <ringGeometry args={[0.048, 0.062, 22]} />
                 <meshBasicMaterial color="#DC2626" transparent opacity={0.45} side={THREE.DoubleSide} />
               </mesh>
             )}
@@ -540,11 +582,11 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
             {/* Plans de referència (mode tutoria) */}
             {showIdealBeam && (
               <group>
-                <mesh position={[0, 0.03, 0.09]}>
+                <mesh position={[0, G.EYE.y, 0.092]}>
                   <planeGeometry args={[0.3, 0.0025]} />
                   <meshBasicMaterial color="#22C55E" transparent opacity={0.45} side={THREE.DoubleSide} />
                 </mesh>
-                <mesh position={[0, -0.046, 0.092]}>
+                <mesh position={[0, G.MOUTH.y, 0.094]}>
                   <planeGeometry args={[0.26, 0.0025]} />
                   <meshBasicMaterial color="#F59E0B" transparent opacity={0.5} side={THREE.DoubleSide} />
                 </mesh>
@@ -554,30 +596,44 @@ export const PatientAvatar3D: React.FC<PatientAvatar3DProps> = ({ translucent = 
         </group>
 
         {/* ============================================ */}
-        {/* ARMilla DE PLOM (ajustada al pit) */}
+        {/* ARMilla DE PLOM: dos panells fins contornejats */}
         {/* ============================================ */}
         {leadApronPlaced && (
-          <group position={[0, 0.29, 0.005]}>
+          <group>
+            {/* Panell del pit */}
             <RoundedBox
-              args={[0.37, 0.36, 0.055]}
-              radius={0.05}
+              args={[0.33, 0.3, 0.028]}
+              radius={0.03}
               smoothness={4}
-              position={[0, 0.0, 0.1]}
-              rotation={[-0.06, 0, 0]}
+              position={[0, 0.3, 0.104]}
+              rotation={[-0.07, 0, 0]}
               castShadow
               material={mats.lead}
             />
-            {/* Coll de l'armilla */}
-            <mesh position={[0, 0.19, 0.03]} rotation={[Math.PI / 2, 0, 0]} material={mats.leadTrim}>
-              <torusGeometry args={[0.085, 0.02, 10, 20]} />
-            </mesh>
-            {/* Corretja del coll */}
-            <mesh position={[0, 0.215, -0.07]} rotation={[0.4, 0, 0]} material={mats.leadTrim}>
-              <boxGeometry args={[0.035, 0.14, 0.012]} />
-            </mesh>
+            {/* Panell de la falda (sobre les cuixes) */}
+            <RoundedBox
+              args={[0.34, 0.026, 0.3]}
+              radius={0.03}
+              smoothness={4}
+              position={[0, 0.158, 0.3]}
+              rotation={[0.02, 0, 0]}
+              castShadow
+              material={mats.lead}
+            />
+            {/* Corretges del coll */}
+            {[-1, 1].map((side) => (
+              <mesh
+                key={`apron-strap-${side}`}
+                position={[side * 0.08, 0.455, 0.055]}
+                rotation={[0.5, 0, 0]}
+                material={mats.leadTrim}
+              >
+                <boxGeometry args={[0.03, 0.1, 0.01]} />
+              </mesh>
+            ))}
             {/* Etiqueta de plom */}
-            <mesh position={[0, 0.04, 0.13]} rotation={[-0.06, 0, 0]}>
-              <planeGeometry args={[0.09, 0.035]} />
+            <mesh position={[0, 0.36, 0.118]} rotation={[-0.07, 0, 0]}>
+              <planeGeometry args={[0.085, 0.03]} />
               <meshBasicMaterial color="#F8FAFC" transparent opacity={0.85} />
             </mesh>
           </group>

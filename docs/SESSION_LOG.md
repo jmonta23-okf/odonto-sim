@@ -23,6 +23,26 @@
 
 ---
 
+## Fix 3D v5.0 — Redisseny anatòmic del pacient: coll, cabell, cara, boca i armilla — 2026-12-27
+
+Només `PatientAvatar3D` (més alçada del reposacaps i `HEAD_CENTER`/`ORAL_TARGET`); `DentalOffice` i `XRayUnit3D` intactes (llevat del reposacaps i l'abast del braç, necessari per seguir apuntant a la boca).
+
+- **`src/modules/patient-avatar/patientGeometry.ts`** (nou): cotes anatòmiques úniques (cap a `y = 0,745`, coll 0,50–0,685 radi 0,048, collar fi 0,04 a `y = 0,545`, boca 0,072 × 0,032, ulls a `y = 0,022`, celles a `y = 0,050`, pivot de mandíbula, casquet de cabell) + `VISIBLE_NECK_HEIGHT` (0,105 m) i `hairMaxZAtY(y)` (Z màxim del cabell a una alçada, per test).
+- **Coll real:** el coll cilíndric neix dins del tors i acaba dins del crani; el cap puja 9 cm respecte a la versió anterior. Espatlles amb **càpsula iugular** (fora les dues esferes de globus) i braços en bata recolzats als reposabraços.
+- **Cabell:** casquet esfèric `thetaLength = 0,42π` escalat **1,04×** el crani i inclinat `-0,45 rad` cap enrere + floc del clatell (només meitat posterior, `phi ∈ [π, 2π]`). A l'alçada dels ulls (`y = 0,022`) la superfície del cabell és a `z = -0,062` mentre l'ull és a `+0,082` → **14 cm darrere**; a l'alçada de les celles tampoc no arriba a la cara. Crani net (esfera escalada, sense res travessant el cim).
+- **Cara:** ulls amb escleròtica, iris, pupil·la, reflex i parpella superior; celles al terç mig; nas integrat (pont + punta + aletes); orelles encastades amb conca.
+- **Boca (fora el `torus` de xumet):** cavitat fosca `#3B1D24` ampla (esfera escalada 1,25 × 0,62), **llavis en càpsula horitzontal** (superior 0,0095 × 0,05 i inferior dins `jawRef`), cantonades esfèriques, geniva rosa `#D98C88` i arcades de 8 peces dins l'obertura (superior a `y = -0,029`, inferior a `y = +0,003` dins la mandíbula); la dent objectiu FDI continua destacada amb anell polsant; el mentó queda definit sota el llavi inferior.
+- **Armilla de plom:** dos panells fins (`RoundedBox` de 0,028 i 0,026 m de gruix, radi 0,03) al pit i sobre les cuixes + corretges, gris pissarra `#475569`; **collar tiroidal** com a banda fina de 0,04 m cenyida a la base del coll (deixa lliure el coll alt i el mentó).
+- **`sceneLayout.ts`:** `HEAD_CENTER` ([0, 1,355, 0,05]), `ORAL_TARGET` ([0,02, 1,305, 0,132]), `NAPE_POINT`, `HEADREST_POSITION` (1,31 m) i `HEADREST_PAD_FRONT_Z`; `XRAY_ARM_LENGTH` 0,72 → **0,80** perquè l'IK arribi també als extrems reals dels sliders (vertical -30..60°, horitzontal -45..45°: pitjor cas 1,525 m < 1,60 m).
+- **`DentalOffice.tsx`:** el reposacaps baixa de 1,37 a **1,31 m** i es col·loca amb `HEADREST_POSITION`; el clatell (`NAPE_POINT`) queda a 3,3 cm del coixí.
+- **Tests:** nou `src/modules/patient-avatar/__tests__/patientAvatar.test.ts` (13 tests) — coll visible ≥ 0,08 m, coll que no travessa el crani, cap no enfonsat, collar fi sota el mentó, cabell darrere els ulls i les celles, boca > 1,8× més ampla que alta, clatell a ≤ 0,05 m del reposacaps i coherència `HEAD_CENTER`/`ORAL_TARGET`; `sceneLayout.test.ts` ampliat al rang real dels sliders.
+
+#### Verificació
+- `npx tsc -b` 0 · `npm run lint` 0 errors (19 avisos) · `npm test` **14 fitxers / 125 tests** · `npm run build` OK (`dist/` 1,72 MB, `dist/sw.js` regenerat: versió `091662f59839`, 9 fitxers precachejats, 1.749 kB).
+- Captura visual: pendent de comprovació al navegador del docent (el Chromium headless del contenidor no genera PNG).
+
+---
+
 ## Sprint 5 — Redisseny 3D híbrid: mobiliari CC0/procedural + fantoma clínic ancorat (branca `feat/3d-redesign`) — 2026-12-27
 
 **Diagnosi prèvia** (per què hi havia peces flotants):

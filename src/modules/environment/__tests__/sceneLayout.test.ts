@@ -57,8 +57,9 @@ describe('equip de raigs X', () => {
 
   it('l\'arm articulat arriba a la cavitat oral en tot el rang d\'angles', () => {
     const v = Math.PI / 180;
-    for (const vertical of [-15, 0, 20, 30, 45]) {
-      for (const horizontal of [-25, 0, 15, 25]) {
+    // Rang real dels sliders de PositioningControls: vertical -30..60, horitzontal -45..45
+    for (const vertical of [-30, -15, 0, 15, 30, 45, 60]) {
+      for (const horizontal of [-45, -25, 0, 25, 45]) {
         const dir = [
           Math.cos(vertical * v) * Math.cos(horizontal * v),
           Math.sin(vertical * v),
