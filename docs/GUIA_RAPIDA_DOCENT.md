@@ -19,13 +19,14 @@
    ```
    > 💡 Si el port 5174 està ocupat, Vite triarà el següent disponible (5175, 5176...). La terminal mostra el port exacte.
 
-3. Inicia sessió amb les credencials:
+3. Inicia sessió amb el **rol** i el **PIN docent**:
 
-   | Usuari | Contrasenya | Rol |
-   |--------|-------------|-----|
-   | `admin` | `admin` | Administrador |
-   | `docent` | `docent` | Professor/a |
-   | `higiene` | `higiene` | Professor/a |
+   | Camp | Valor |
+   |------|-------|
+   | Rol | `docent` / `admin` / `higiene` (selector) |
+   | PIN | El que hagis definit a `VITE_TEACHER_PIN` (per defecte `1234`) |
+
+   > 🔒 És un bloqueig pedagògic d'UX al navegador (client-side), no seguretat de servidor. La sessió es desa a `sessionStorage` i es tanca en tancar la pestanya.
 
 ---
 

@@ -24,6 +24,8 @@ import { clinicalAudio } from '@/shared/utils/ClinicalAudio';
 import { StudentRegistrationModal } from '@/shared/components/StudentRegistrationModal';
 import { SafetyBanner } from '@/shared/components/SafetyBanner';
 import { PanicRgpdButton } from '@/shared/components/PanicRgpdButton';
+import { DocumentationModal } from '@/shared/components/DocumentationModal';
+import type { DocSectionId } from '@/data/documentationContent';
 import { loadStudentSummary, emptyStudentSummary, type StudentSummary } from '@/data/studentProgress';
 
 const isDevMode = import.meta.env.VITE_DEV_MODE === 'true';
@@ -36,6 +38,7 @@ export const Dashboard: React.FC = () => {
   const [selectedMode, setSelectedMode] = useState<SimulationMode>(SimulationMode.Tutorial);
   const [selectedDifficulty, setSelectedDifficulty] = useState<MissionDifficulty>('bronze');
   const [showRegistrationModal, setShowRegistrationModal] = useState(false);
+  const [docTab, setDocTab] = useState<DocSectionId | null>(null);
   // Progrés REAL de l'alumne actiu (OdontoSimDB). Sense sessió: tot a zero.
   const [summary, setSummary] = useState<StudentSummary>(() => emptyStudentSummary(''));
   
@@ -502,29 +505,29 @@ export const Dashboard: React.FC = () => {
             Documentació
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-            <DocLink 
+            <DocLink
               icon={<BookOpen className="w-5 h-5" />}
               title="PRD Complet"
-              description="Product Requirements Document"
-              href="/PRD.md"
+              description="Especificació i estat real v1.0.0"
+              onClick={() => setDocTab('prd')}
             />
-            <DocLink 
+            <DocLink
               icon={<Shield className="w-5 h-5" />}
               title="Manual Estudiant"
-              description="Guia d'ús del simulador"
-              href="#"
+              description="Flux de la sessió i controls"
+              onClick={() => setDocTab('manual')}
             />
-            <DocLink 
+            <DocLink
               icon={<Target className="w-5 h-5" />}
               title="Guia Docent"
-              description="Activitats i rúbriques"
-              href="#"
+              description="Rúbriques, avaluació i SAGA"
+              onClick={() => setDocTab('guia')}
             />
-            <DocLink 
+            <DocLink
               icon={<Globe className="w-5 h-5" />}
               title="Glossari CA/ES/EN"
-              description="Terminologia radiològica"
-              href="#"
+              description="Terminologia amb cercador"
+              onClick={() => setDocTab('glossari')}
             />
           </div>
         </section>
@@ -567,6 +570,9 @@ export const Dashboard: React.FC = () => {
         isOpen={showRegistrationModal}
         onSubmit={handleStudentRegistration}
       />
+
+      {/* Visor de documentació (PRD / Manual / Guia docent / Glossari) */}
+      <DocumentationModal initialTab={docTab} onClose={() => setDocTab(null)} />
     </div>
   );
 };
@@ -692,17 +698,17 @@ const DocLink: React.FC<{
   icon: React.ReactNode;
   title: string;
   description: string;
-  href: string;
-}> = ({ icon, title, description, href }) => (
-  <a
-    href={href}
-    target={href.startsWith('/') ? '_self' : '_blank'}
-    className="bg-slate-800/50 border border-slate-700 rounded-lg p-3 hover:border-slate-600 hover:bg-slate-800 transition-all group"
+  onClick: () => void;
+}> = ({ icon, title, description, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800/50 p-3 text-left transition-all hover:-translate-y-0.5 hover:border-clinical-blue/60 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clinical-blue group"
   >
     <div className="w-8 h-8 rounded-lg bg-slate-700/50 flex items-center justify-center mb-2 text-slate-400 group-hover:text-clinical-blue transition-colors">
       {icon}
     </div>
     <h4 className="text-xs font-semibold text-white mb-0.5">{title}</h4>
     <p className="text-[10px] text-slate-500">{description}</p>
-  </a>
+  </button>
 );
