@@ -18,13 +18,12 @@
  */
 
 import {
-  RADIOLOGICAL_MATERIALS,
   RadiographicError,
   RadiographicImage,
   SimulationState,
-  Vector3D,
   Tooth,
 } from '@/types';
+import { synthesizeRadiograph } from '@/modules/xray-engine/RadiographSynthesizer';
 
 // ============================================================
 // CONSTANTES FÍSICAS
@@ -37,9 +36,6 @@ import {
 export function beerLambertIntensity(totalAttenuation: number): number {
   return Math.exp(-totalAttenuation);
 }
-
-/** Distància focus-pell estàndard (cm) */
-const FOCAL_DISTANCE = 20;
 
 /**
  * Calcula l'angle òptim segons la tècnica de la bisectriu
@@ -65,77 +61,14 @@ export function calculateInterproximalAngle(teeth: [Tooth, Tooth]): number {
   return Math.atan2(dz, dx) * (180 / Math.PI);
 }
 
-/**
- * Calcula l'atenuació total d'un raig que travessa múltiples materials
- * Implementació simplificada de la Llei de Beer-Lambert
- */
-function calculateRayAttenuation(
-  rayOrigin: Vector3D,
-  rayDirection: Vector3D,
-  teeth: Tooth[],
-  boneThickness: number
-): number {
-  let totalAttenuation = 0;
-  
-  // 1. Teixit tou (genives/llavis) - sempre present
-  const softTissuePath = 1.5; // cm mitjà
-  totalAttenuation += RADIOLOGICAL_MATERIALS.SOFT_TISSUE.attenuationCoefficient * softTissuePath;
-  
-  // 2. Os alveolar
-  totalAttenuation += RADIOLOGICAL_MATERIALS.BONE.attenuationCoefficient * boneThickness;
-  
-  // 3. Intersecció amb cada dent
-  for (const tooth of teeth) {
-    // Comprovar si el raig travessa aquesta dent
-    const intersection = rayIntersectsTooth(rayOrigin, rayDirection, tooth);
-    if (intersection) {
-      // Esmalt
-      totalAttenuation += RADIOLOGICAL_MATERIALS.ENAMEL.attenuationCoefficient * intersection.enamelPath;
-      // Dentina
-      totalAttenuation += RADIOLOGICAL_MATERIALS.DENTIN.attenuationCoefficient * intersection.dentinPath;
-      
-      // Metall (si hi ha restauració)
-      if (tooth.restoration) {
-        const metalMat = RADIOLOGICAL_MATERIALS[tooth.restoration.material];
-        totalAttenuation += metalMat.attenuationCoefficient * intersection.restorationPath;
-      }
-    }
+/** Llavor determinista perquè la mateixa presa generi sempre la mateixa imatge */
+function hashScenarioSeed(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
-  
-  // 4. Teixit tou contralateral
-  totalAttenuation += RADIOLOGICAL_MATERIALS.SOFT_TISSUE.attenuationCoefficient * softTissuePath;
-  
-  return totalAttenuation;
-}
-
-/**
- * Calcula la intersecció d'un raig amb una dent (simplificat com a cilindre)
- */
-function rayIntersectsTooth(
-  rayOrigin: Vector3D,
-  rayDirection: Vector3D,
-  tooth: Tooth
-): { enamelPath: number; dentinPath: number; restorationPath: number } | null {
-  // Simplificació: tractar la dent com un cilindre vertical
-  const dx = tooth.position.x - rayOrigin.x;
-  const dz = tooth.position.z - rayOrigin.z;
-  const distance = Math.sqrt(dx * dx + dz * dz);
-  
-  // Radi aproximat de la dent (mm → cm)
-  const toothRadius = tooth.type === 'molar' ? 0.5 : 0.35;
-  
-  if (distance > toothRadius * 3) {
-    return null; // El raig no travessa aquesta dent
-  }
-  
-  // Camins simulats a través de la dent
-  const pathFactor = 1 - (distance / (toothRadius * 3));
-  
-  return {
-    enamelPath: 0.15 * pathFactor, // cm
-    dentinPath: 0.6 * pathFactor,
-    restorationPath: tooth.restoration ? 0.3 * pathFactor : 0,
-  };
+  return h >>> 0;
 }
 
 /**
@@ -207,84 +140,31 @@ export async function generateRadiographicImage(
   }
   
   // ========================================
-  // 2. GENERACIÓ PROCEDURAL DE LA IMATGE
+  // 2. GENERACIÓ PROCEDURAL DE LA IMATGE (síntesi anatòmica 2D + Beer-Lambert)
   // ========================================
   const imageWidth = receptorSize === 0 ? 256 : receptorSize === 1 ? 320 : 400;
   const imageHeight = receptorSize === 0 ? 320 : receptorSize === 1 ? 400 : 512;
-  
-  const pixelData = new Uint8Array(imageWidth * imageHeight);
-  
-  // Simulació de ray tracing per cada píxel
-  for (let y = 0; y < imageHeight; y++) {
-    for (let x = 0; x < imageWidth; x++) {
-      const pixelIndex = y * imageWidth + x;
-      
-      // Convertir coordenades del píxel a coordenades del raig
-      const rayX = ((x / imageWidth) - 0.5) * 3 + centering.deviationX / 10;
-      const rayY = ((y / imageHeight) - 0.5) * 4 + centering.deviationY / 10;
-      
-      // Aplicar angulacions del tub
-      const angulatedRayX = rayX * Math.cos(horizontalError * Math.PI / 180);
-      const angulatedRayY = rayY * Math.cos(verticalError * Math.PI / 180);
-      
-      const rayOrigin: Vector3D = {
-        x: angulatedRayX,
-        y: angulatedRayY + 10, // Posició del focus
-        z: -FOCAL_DISTANCE,
-      };
-      
-      const rayDirection: Vector3D = {
-        x: angulatedRayX,
-        y: angulatedRayY - 5,
-        z: FOCAL_DISTANCE,
-      };
-      
-      // Normalitzar direcció
-      const dirLength = Math.sqrt(
-        rayDirection.x ** 2 + rayDirection.y ** 2 + rayDirection.z ** 2
-      );
-      rayDirection.x /= dirLength;
-      rayDirection.y /= dirLength;
-      rayDirection.z /= dirLength;
-      
-      // Calcular atenuació total
-      const totalAttenuation = calculateRayAttenuation(
-        rayOrigin,
-        rayDirection,
-        patient.teeth,
-        1.5 // gruix d'os
-      );
-      
-      // Aplicar Llei de Beer-Lambert
-      const intensity = beerLambertIntensity(totalAttenuation);
-      
-      // Aplicar exposició (kV × mA × temps)
-      const exposureFactor = exposureRatio * intensity;
-      
-      // Convertir a valor de píxel (0-255)
-      let pixelValue = Math.round(exposureFactor * 255);
-      
-      // Aplicar errors
-      if (detectedErrors.includes(RadiographicError.Underexposure)) {
-        pixelValue = Math.round(pixelValue * 0.4);
-      }
-      if (detectedErrors.includes(RadiographicError.Overexposure)) {
-        pixelValue = Math.min(255, Math.round(pixelValue * 1.8));
-      }
-      
-      // Tall de con (zona no exposada = blanc)
-      if (detectedErrors.includes(RadiographicError.ConeCut)) {
-        const distanceFromCenter = Math.sqrt(rayX ** 2 + rayY ** 2);
-        const coneRadius = 2.5;
-        if (distanceFromCenter > coneRadius) {
-          pixelValue = 255; // Blanc (no exposat)
-        }
-      }
-      
-      pixelData[pixelIndex] = Math.max(0, Math.min(255, pixelValue));
-    }
-  }
-  
+
+  const toothCode = scenario.clinicalRequest.tooth || '1.6';
+  const targetTooth = patient.teeth.find((t) => t.fdiCode === toothCode);
+
+  const { pixelData } = synthesizeRadiograph({
+    width: imageWidth,
+    height: imageHeight,
+    tooth: toothCode,
+    requestType: scenario.clinicalRequest.type,
+    technique: state.technique,
+    verticalError,
+    horizontalError,
+    centeringX: centering.deviationX,
+    centeringY: centering.deviationY,
+    exposureRatio,
+    receptorTolerance,
+    hasRestoration: Boolean(targetTooth?.restoration),
+    findings: (scenario.hiddenFindings ?? []).map((f) => ({ type: f.type, size: f.size })),
+    seed: hashScenarioSeed(`${scenario.id}|${toothCode}|${angulation.vertical}|${angulation.horizontal}|${exposureSettings.kV}|${exposureSettings.mA}|${exposureSettings.time}`),
+  });
+
   // ========================================
   // 3. AVALUACIÓ DE QUALITAT DIAGNÒSTICA
   // ========================================

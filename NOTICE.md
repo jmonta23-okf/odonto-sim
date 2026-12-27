@@ -95,7 +95,7 @@ L'interfície s'ha dissenyat amb **criteris d'accessibilitat** (contrasts, etiqu
 ## 6. Limitacions conegudes (honestedat)
 
 - **Idiomes:** el català és l'idioma complet (92 claus, tota la UI); `es` i `en` tenen paritat de claus (92/92) però la revisió lingüística integral es farà a la `v1.1`.
-- **Motor radiogràfic:** la imatge es genera **proceduralment en CPU** (Beer-Lambert per materials) i es pinta en **Canvas 2D**; no és *ray tracing* WebGL/GLSL (previst a la `v2.0`).
+- **Motor radiogràfic:** la imatge es genera **proceduralment en CPU** (síntesi anatòmica 2D amb Beer-Lambert per capes: esmalt, dentina, polpa, os trabecular/cortical, PDL, si maxil·lar i conducte mandibular) i es pinta en **Canvas 2D** amb finestra de contrast (Nivell/Amplada); no és *ray tracing* WebGL/GLSL ni una radiografia real (previst a la `v2.0`).
 - **Patologies ocultes:** el motor inclou **2 patologies ocultes** en escenaris; la llibreria docent en té **6** ampliables.
 - **Missions:** 9 missions reals (3 Bronze, 3 Plata, 3 Or); les 15 del PRD inicial són objectiu de la `v2.0`.
 - **Documentació:** el plànol tècnic (arquitectura de dades, rutes, fórmules) és a `AGENTS.md`; l'especificació de referència és a `docs/PRD.md`.

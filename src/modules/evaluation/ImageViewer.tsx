@@ -29,8 +29,9 @@ export const ImageViewer: React.FC = () => {
   const { generatedImage, setPhase, detectedErrors, setShowIdealBeam } = useSimulationStore();
   
   const [options, setOptions] = useState<Partial<RenderOptions>>({
-    windowLevel: 128,
-    windowWidth: 255,
+    // Finestra inicial calibrada per a la síntesi Beer-Lambert (negres, grisos i blancs nítids)
+    windowLevel: 132,
+    windowWidth: 236,
     invert: false,
     zoom: 1.0,
     showAnnotations: true,
@@ -79,8 +80,8 @@ export const ImageViewer: React.FC = () => {
   
   const handleReset = () => {
     setOptions({
-      windowLevel: 128,
-      windowWidth: 255,
+      windowLevel: 132,
+      windowWidth: 236,
       invert: false,
       zoom: 1.0,
       showAnnotations: true,
@@ -320,7 +321,7 @@ export const ImageViewer: React.FC = () => {
                   type="range"
                   min="0"
                   max="255"
-                  value={options.windowLevel || 128}
+                  value={options.windowLevel ?? 132}
                   onChange={handleWindowLevel}
                   className="flex-1 h-1 bg-slate-600 rounded-full appearance-none cursor-pointer accent-clinical-blue"
                 />
@@ -335,7 +336,7 @@ export const ImageViewer: React.FC = () => {
                   type="range"
                   min="10"
                   max="255"
-                  value={options.windowWidth || 255}
+                  value={options.windowWidth ?? 236}
                   onChange={handleWindowWidth}
                   className="flex-1 h-1 bg-slate-600 rounded-full appearance-none cursor-pointer accent-clinical-blue"
                 />

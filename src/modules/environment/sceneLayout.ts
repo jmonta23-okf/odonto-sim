@@ -39,11 +39,11 @@ export const ORAL_TARGET: [number, number, number] = [
 export const NAPE_POINT: [number, number, number] = [
   HEAD_CENTER[0],
   HEAD_CENTER[1] - 0.03,
-  HEAD_CENTER[2] - 0.092,
+  HEAD_CENTER[2] - 0.088,
 ];
 
 /** Reposacaps de la butaca (món) i posició de la cara frontal del coixí blau */
-export const HEADREST_POSITION: [number, number, number] = [0, 1.31, -0.15];
+export const HEADREST_POSITION: [number, number, number] = [0, 1.275, -0.15];
 export const HEADREST_PAD_FRONT_Z = HEADREST_POSITION[2] + 0.05 + 0.025;
 /** Gruix del coixí del reposacaps (m) */
 export const HEADREST_PAD_DEPTH = 0.05;

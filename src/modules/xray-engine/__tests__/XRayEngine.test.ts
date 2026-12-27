@@ -12,6 +12,12 @@ import {
   OPTIMAL_ANGULATIONS,
 } from '../XRayEngine';
 import {
+  computeHistogramStats,
+  synthesizeRadiograph,
+  toothKindFromFdi,
+  type RadiographOptions,
+} from '../RadiographSynthesizer';
+import {
   RADIOLOGICAL_MATERIALS,
   RadiographicError,
   RadiographicTechnique,
@@ -119,6 +125,11 @@ describe('detecció d\'errors geomètrics i d\'exposició', () => {
     expect(image.quality.diagnosticAdequacy).toBe('apt');
     expect(image.quality.overallScore).toBe(100);
     expect(image.pixelData).toHaveLength(image.width * image.height);
+    // La imatge no pot ser un gris pla: contrast real d'anatomia dental
+    const stats = computeHistogramStats(image.pixelData);
+    expect(stats.stdDev).toBeGreaterThan(40);
+    expect(stats.brightFraction).toBeGreaterThan(0.02);
+    expect(stats.darkFraction).toBeGreaterThan(0.05);
   });
 
   it('elongació: angulació vertical < òptima − 5°', async () => {
@@ -190,5 +201,173 @@ describe('detecció d\'errors geomètrics i d\'exposició', () => {
     expect(notApt.detectedErrors).toEqual(
       expect.arrayContaining([RadiographicError.Elongation, RadiographicError.Overlapping])
     );
+  });
+});
+
+
+// ============================================================
+// SÍNTESI RADIOGRÀFICA: CONTRAST I ANATOMIA REAL
+// ============================================================
+const SYNTH_BASE: RadiographOptions = {
+  width: 320,
+  height: 400,
+  tooth: '1.6',
+  requestType: 'periapical',
+  technique: 'bisecting_angle',
+  verticalError: 0,
+  horizontalError: 0,
+  centeringX: 0,
+  centeringY: 0,
+  exposureRatio: 1,
+  receptorTolerance: 4,
+  hasRestoration: false,
+  findings: [],
+  seed: 4242,
+};
+
+function meanAbsDiff(a: Uint8Array, b: Uint8Array): number {
+  let sum = 0;
+  for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+  return sum / a.length;
+}
+
+function horizontalBandMeans(pixels: Uint8Array, width: number, height: number, bands: number): number[] {
+  const out: number[] = [];
+  for (let b = 0; b < bands; b++) {
+    const y0 = Math.floor((b * height) / bands);
+    const y1 = Math.floor(((b + 1) * height) / bands);
+    let sum = 0;
+    let n = 0;
+    for (let y = y0; y < y1; y++) {
+      for (let x = 0; x < width; x++) {
+        sum += pixels[y * width + x];
+        n++;
+      }
+    }
+    out.push(sum / Math.max(1, n));
+  }
+  return out;
+}
+
+describe('síntesi radiogràfica realista (v1.1)', () => {
+  it('la periapical òptima té anatomia: foscos, grisos i blancs (mai gris pla)', () => {
+    const img = synthesizeRadiograph(SYNTH_BASE);
+    const s = img.stats;
+    expect(s.stdDev).toBeGreaterThan(45);
+    expect(s.darkFraction).toBeGreaterThan(0.05);
+    expect(s.brightFraction).toBeGreaterThan(0.03);
+    expect(s.max).toBeGreaterThan(210);
+    expect(s.min).toBeLessThan(60);
+    expect(s.mean).toBeGreaterThan(50);
+    expect(s.mean).toBeLessThan(200);
+  });
+
+  it('les corones (blanc, sota) contrasten amb l\'os i el si (gris fosc, a dalt)', () => {
+    const img = synthesizeRadiograph(SYNTH_BASE);
+    const bands = horizontalBandMeans(img.pixelData, img.width, img.height, 5);
+    // Molar superior: corones a la banda inferior, os/si a la banda 2a
+    expect(bands[4]).toBeGreaterThan(bands[1] + 40);
+    expect(bands[3]).toBeGreaterThan(bands[1] + 20);
+  });
+
+  it('morfologia per tipus de dent: incisiva, canina, premolar i molar', () => {
+    expect(toothKindFromFdi('1.1')).toBe('incisor');
+    expect(toothKindFromFdi('2.3')).toBe('canine');
+    expect(toothKindFromFdi('1.5')).toBe('premolar');
+    expect(toothKindFromFdi('3.6')).toBe('molar');
+    const incisor = synthesizeRadiograph({ ...SYNTH_BASE, tooth: '1.1' });
+    const molar = synthesizeRadiograph({ ...SYNTH_BASE, tooth: '1.6' });
+    // Diferent anatomia → imatges mesurablement diferents
+    expect(meanAbsDiff(incisor.pixelData, molar.pixelData)).toBeGreaterThan(3);
+  });
+
+  it('elongació i escurçament canvien realment la imatge', () => {
+    const optimal = synthesizeRadiograph(SYNTH_BASE);
+    const elongated = synthesizeRadiograph({ ...SYNTH_BASE, verticalError: -15 });
+    const foreshortened = synthesizeRadiograph({ ...SYNTH_BASE, verticalError: 15 });
+    expect(meanAbsDiff(optimal.pixelData, elongated.pixelData)).toBeGreaterThan(4);
+    expect(meanAbsDiff(optimal.pixelData, foreshortened.pixelData)).toBeGreaterThan(4);
+    expect(meanAbsDiff(elongated.pixelData, foreshortened.pixelData)).toBeGreaterThan(4);
+  });
+
+  it('la superposició encavalca les corones (diferència mesurable)', () => {
+    const optimal = synthesizeRadiograph(SYNTH_BASE);
+    const overlapped = synthesizeRadiograph({ ...SYNTH_BASE, horizontalError: 12 });
+    expect(meanAbsDiff(optimal.pixelData, overlapped.pixelData)).toBeGreaterThan(2);
+  });
+
+  it('el tall de con deixa una cantonada blanca no exposada', () => {
+    const img = synthesizeRadiograph({ ...SYNTH_BASE, centeringX: 10 });
+    // Cantonada superior esquerra blanca (no exposada)
+    let cornerSum = 0;
+    let n = 0;
+    for (let y = 0; y < 20; y++) {
+      for (let x = 0; x < 20; x++) {
+        cornerSum += img.pixelData[y * img.width + x];
+        n++;
+      }
+    }
+    expect(cornerSum / n).toBeGreaterThan(225);
+    // El centre conserva l'anatomia (fosc i brillant)
+    expect(img.stats.stdDev).toBeGreaterThan(40);
+    expect(img.stats.brightFraction).toBeGreaterThan(0.1);
+  });
+
+  it('la càries interproximal i la restauració són visibles', () => {
+    const clean = synthesizeRadiograph({ ...SYNTH_BASE, tooth: '1.5', requestType: 'bitewing', technique: 'bitewing' });
+    const caries = synthesizeRadiograph({
+      ...SYNTH_BASE,
+      tooth: '1.5',
+      requestType: 'bitewing',
+      technique: 'bitewing',
+      findings: [{ type: 'caries', size: 2 }],
+    });
+    // La falca de càries és local: es mesura per píxels afectats, no per mitjana global
+    let affected = 0;
+    let maxDrop = 0;
+    for (let i = 0; i < clean.pixelData.length; i++) {
+      const drop = clean.pixelData[i] - caries.pixelData[i];
+      if (drop > 12) affected++;
+      if (drop > maxDrop) maxDrop = drop;
+    }
+    expect(affected).toBeGreaterThan(200);
+    expect(maxDrop).toBeGreaterThan(25);
+
+    const restored = synthesizeRadiograph({ ...SYNTH_BASE, hasRestoration: true });
+    const without = synthesizeRadiograph({ ...SYNTH_BASE });
+    let saturatedWith = 0;
+    let saturatedWithout = 0;
+    for (let i = 0; i < restored.pixelData.length; i++) {
+      if (restored.pixelData[i] >= 250) saturatedWith++;
+      if (without.pixelData[i] >= 250) saturatedWithout++;
+    }
+    expect(saturatedWith).toBeGreaterThan(saturatedWithout + 500);
+  });
+
+  it('el quist periapical afegeix una zona fosca a l\'àpex', () => {
+    const clean = synthesizeRadiograph(SYNTH_BASE);
+    const cyst = synthesizeRadiograph({ ...SYNTH_BASE, findings: [{ type: 'cyst', size: 2 }] });
+    let darker = 0;
+    for (let i = 0; i < clean.pixelData.length; i++) {
+      if (clean.pixelData[i] - cyst.pixelData[i] > 12) darker++;
+    }
+    expect(darker).toBeGreaterThan(100);
+  });
+
+  it('subexposició i sobreexposició canvien la lluminositat global', () => {
+    const optimal = synthesizeRadiograph(SYNTH_BASE);
+    const under = synthesizeRadiograph({ ...SYNTH_BASE, exposureRatio: 0.25 });
+    const over = synthesizeRadiograph({ ...SYNTH_BASE, exposureRatio: 2.6 });
+    expect(under.stats.mean).toBeLessThan(optimal.stats.mean - 15);
+    expect(over.stats.mean).toBeGreaterThan(optimal.stats.mean + 15);
+  });
+
+  it('és determinista (mateixa presa → mateixa imatge) i ràpida (< 500 ms)', () => {
+    const t0 = Date.now();
+    const a = synthesizeRadiograph(SYNTH_BASE);
+    const elapsed = Date.now() - t0;
+    const b = synthesizeRadiograph(SYNTH_BASE);
+    expect(elapsed).toBeLessThan(500);
+    expect(Array.from(a.pixelData)).toEqual(Array.from(b.pixelData));
   });
 });

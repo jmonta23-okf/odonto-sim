@@ -23,6 +23,33 @@
 
 ---
 
+## Sprint 5.1 — Radiografia dental realista (`XRayEngine`) + proporcions del pacient 3D — 2026-12-27
+
+**Causa arrel del «gris pla» (Fase D amb APTE 92 %):**
+- `rayIntersectsTooth()` calculava la distància dent–raig incloent la **z del focus** (`z = -20 cm`): `distance ≈ 20 cm` sempre superava `toothRadius * 3` (≤ 1,5 cm) → **cap dent no atenuava mai**. Tot el que quedava era una constant (`2 × 0,15 × 1,5` de teixit tou + `0,40 × 1,5` d'os = 1,05) → `pixel = 0,35 × 255 = 89` a tots els píxels (i la mateixa xifra a tot l'escenari), de manera que la imatge era un rectangle gris uniforme amb nota de qualitat 92 (la nota surt dels errors geomètrics, no del contingut).
+- A més, el mapa d'escriptura era intensitat `I₀·e^(-μx)` (radiopac = fosc) mentre el visor espera radiopac = blanc, i el contrast es mapejava amb `WL 128 / WW 255` sobre un valor constant.
+
+**Solució — `src/modules/xray-engine/RadiographSynthesizer.ts` (nou, ~700 línies, 100 % CPU, 20-100 ms per imatge):**
+- Model 2D d'anatomia amb pila de materials per píxel i Beer-Lambert acumulatiu (`μ` per mm): teixit tou, os trabecular amb **textura reticular** (2 octaves de value noise + línies fosques), os cortical de la cresta, esmalt, dentina, polpa, metall.
+- **3-4 dents adjacents** segons la dent objectiu FDI, amb morfologia per tipus: incisiva (vora incisal), canina (cúspide única), premolar (2 cúspides, 1-2 arrels), molar (2 cúspides, **2 arrels** a la mandíbula i **3** al maxil·lar), arrels còniques corbades amb conductes radiculars, cambra pulpar, cap d'esmalt brillant, **PDL** (línia fosca) i **làmina dura** (vora blanca).
+- Referències: **sòl del si maxil·lar** (molars superiors) i **conducte mandibular** (molars inferiors).
+- Patologies i restauracions: càries interproximal en falca, quist periapical (halo fosc a l'àpex) i restauració radiopaca saturada.
+- Errors **reals en la imatge**: elongació/escurçament (escala vertical), superposició (contacte encavalcat), tall de con (zona blanca corbada amb vora suau), sub/sobreexposició (guany d'exposició) i **soroll quàntic** dependent de la dosi.
+- Corba de to: vel de base 26 + `(A/A_max)^0,9` → negres profunds, grisos rics i blancs nítids; llavor determinista a partir de l'escenari (mateixa presa = mateixa imatge).
+- `XRayEngine.generateRadiographicImage` reescrit per cridar el sintetitzador (fora `calculateRayAttenuation`, `rayIntersectsTooth` i `FOCAL_DISTANCE`, que eren codi mort); `ImageViewer` amb finestra inicial **WL 132 / WW 236**.
+- Tests: `XRayEngine.test.ts` ampliat a **21 tests** amb contrast real (sd > 45, foscos > 5 %, brillants > 3 %), bandes de corones vs os, morfologia per dent, diferència mesurable amb elongació/escurçament/superposició/càries/quist/restauració/sub-exposició, tall de con amb cantonada blanca, determinisme i temps < 500 ms.
+
+**Pacient 3D (proporcions i estètica de maniquí):**
+- `patientGeometry.ts`: coll **curt i ample** (radi 0,058, visible **0,059 m**: abans 0,105), collar tiroidal fi a la base; **perfil únic del cap** (`HEAD_PROFILE` + `headRadiusAtY()`) de mentó a coroneta (fora les esferes de crani/galtes i la boleta del mentó); ulls, celles i nas sobre la superfície real (relleu suau, sense llavis de salsitxa); boca com a **obertura ovalada neta** (cavitat fosca + vora fina) amb arcades nítides a dins.
+- `sceneLayout.ts`: `HEAD_CENTER` (1,310 m), `ORAL_TARGET` (1,260 m), `NAPE_POINT` i `HEADREST_POSITION` (1,275 m) — el braç IK continua arribant a tots els extrems dels sliders (1,55 m < 2 × 0,80 m).
+- Corretges de l'armilla **recolzades** sobre l'espatlla (tram davant → coll → esquena) amb `Strap` orientat entre dos punts.
+- `SimulationLayout.tsx`: botó «Vista anatòmica» a `top-16` (no s'amaga sota la barra superior).
+
+#### Verificació
+- `npx tsc -b` 0 · `npm run lint` 0 errors (19 avisos) · `npm test` **14 fitxers / 135 tests** · `npm run build` OK (`dist/` 1,72 MB, `dist/sw.js` regenerat: versió `4d3279088103`, 9 fitxers precachejats, 1.756 kB).
+
+---
+
 ## Fix 3D v5.0 — Redisseny anatòmic del pacient: coll, cabell, cara, boca i armilla — 2026-12-27
 
 Només `PatientAvatar3D` (més alçada del reposacaps i `HEAD_CENTER`/`ORAL_TARGET`); `DentalOffice` i `XRayUnit3D` intactes (llevat del reposacaps i l'abast del braç, necessari per seguir apuntant a la boca).

@@ -269,7 +269,7 @@ export const SimulationLayout: React.FC = () => {
             onClick={() => setAnatomicalView((v) => !v)}
             aria-pressed={anatomicalView}
             title="Alterna entre la vista normal i la vista anatòmica translúcida"
-            className={`absolute top-3 right-3 z-30 flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-md transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+            className={`absolute top-16 right-3 z-30 flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-md transition-colors cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
               anatomicalView
                 ? 'border-sky-400/60 bg-sky-500/20 text-sky-100'
                 : 'border-slate-600/60 bg-slate-900/70 text-slate-200 hover:bg-slate-800/80'
