@@ -23,6 +23,22 @@
 
 ---
 
+## Millora v1.0.2 — Drecera «Pràctica ràpida 3D» (`/sandbox`) — 2026-12-27
+
+- **`src/data/sandboxScenario.ts`** (nou): `createSandboxScenario(tier)` (reutilitza `generateRandomScenario`, id `sandbox_<tier>_<ts>`, `simulationMode: 'free'`), `parseSandboxTier()`, `isSandboxScenario()`, `SANDBOX_ALIAS = 'DEMO3D'`.
+- **`useSimulationStore.ts`**: nova acció `startSandboxSession(tier = 'bronze')` — escenari real en mode `free`, `preClinicalData: null` (pre-clínica omesa), `currentPhase: 'preparation'` (Fase A del box), `exposureAttempts: 0`, `sessionId` nou; si no hi ha àlies assigna `DEMO3D` (sense modal de registre).
+- **`src/app/SandboxEntry.tsx`** (nou) + rutes `/sandbox` i `/sandbox/:tier` a `App.tsx`: crea la sessió i munta directament `SimulationLayout` (sense passar per `/`, `/preclinical` ni `/preparation`). Recarregar amb F5 o obrir l'URL en una pestanya nova torna a entrar al box.
+- **`Dashboard.tsx`**: botó «⚡ Pràctica ràpida 3D» (*«Accés directe al box 3D · sense fase pre-clínica»*) visible **només** en mode Lliure (`SimulationMode.Free`).
+- **`SimulationLayout.tsx`**: cinta verda en flux (no tapa controls; els panells laterals ajusten el `top` sticky) «Mode pràctica ràpida 3D · Fase pre-clínica omesa (no avalua RA4/RA6.1/RA6.2)» + «Tornar a l'inici».
+- **`Debriefing.tsx`**: text honest «Nota calculada només amb la simulació: no s'ha completat la fase pre-clínica (es descompta el 45 % de RA4/RA5.6/RA6.1/RA6.2)».
+- **Tests**: nous `src/data/__tests__/sandbox.test.ts` (6 tests: escenari vàlid en `free`, tiers, id que no col·lisiona amb missions, àlies `DEMO3D`, `computeScore` amb `simulationOnly: true`) i `sandboxStore.test.ts` (1 test: acció `startSandboxSession` real al store). `DevPanel` continua només amb `VITE_DEV_MODE=true`.
+- **Docs/versió**: `1.0.2`; `/sandbox` documentat a `README.md` i `AGENTS.md`.
+
+#### Verificació
+- `npx tsc -b` 0 · `npm run lint` 0 errors (18 avisos preexistents) · `npm test` **12 fitxers / 103 tests** · `npm run build` OK (`dist/` 1,69 MB, `dist/sw.js` regenerat: versió `dd49a9b487e9`, 8 fitxers precachejats, 1.731 kB).
+
+---
+
 ## Fix v1.0.1 — Secció «Documentació» del Dashboard operativa (branca `fix/dashboard-docs`) — 2026-12-27
 
 - **Diagnòstic**: de les 4 targetes de «Documentació» del Dashboard, `PRD Complet` apuntava a `/PRD.md` (404: el PRD viu a `docs/PRD.md` i no es publica a `dist/`) i les altres tres (`Manual Estudiant`, `Guia Docent`, `Glossari CA/ES/EN`) tenien `href="#"` (no feien res).

@@ -20,6 +20,8 @@ import {
   RadiographicTechnique,
 } from '@/types';
 import type { PreClinicalData } from '@/modules/anamnesis/PreClinicalPhase';
+import type { MissionDifficulty } from '@/types';
+import { createSandboxScenario, SANDBOX_ALIAS } from '@/data/sandboxScenario';
 import { generateRadiographicImage } from '@/modules/xray-engine/XRayEngine';
 
 export interface SimulationState {
@@ -111,6 +113,11 @@ export interface SimulationState {
   // ACCIONS
   // ============================================
   startSession: (scenario: ClinicalScenario) => void;
+  /**
+   * Pràctica ràpida 3D (/sandbox): arrenca una sessió en mode 'free' amb un
+   * escenari real, sense fase pre-clínica ni preparació, a la Fase A del box.
+   */
+  startSandboxSession: (tier?: MissionDifficulty) => void;
   endSession: () => void;
   setPhase: (phase: SimulationState['currentPhase']) => void;
   
@@ -261,6 +268,54 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
       generatedImage: null,
       detectedErrors: [],
       preClinicalData: null,
+    });
+  },
+
+  // ============================================
+  // PRÀCTICA RÀPIDA 3D (/sandbox)
+  // ============================================
+  startSandboxSession: (tier = 'bronze') => {
+    const scenario = createSandboxScenario(tier);
+
+    // Si no hi ha àlies, se n'assigna un de genèric perquè no aparegui el modal
+    if (!get().studentName) {
+      get().setStudentName(SANDBOX_ALIAS);
+    }
+
+    set({
+      currentSessionId: `session_sandbox_${Date.now()}`,
+      scenario,
+      currentScenario: scenario,
+      patient: scenario.patient,
+      xrayUnit: scenario.xrayUnit,
+      simulationMode: SimulationMode.Free,
+      currentPhase: 'preparation', // Fase A del box: Radioprotecció
+      isRunning: true,
+      isPaused: false,
+      startTime: new Date(),
+      angulation: { vertical: 0, horizontal: 0 },
+      centering: { deviationX: 0, deviationY: 0 },
+      receptorSize: scenario.optimalSettings.receptorSize,
+      technique: scenario.optimalSettings.technique,
+      receptorPlaced: false,
+      patientComfort: 100,
+      exposureSettings: { ...scenario.optimalSettings.exposure, calculatedDose: 0, exposureIndex: 0 },
+      isFiring: false,
+      exposureAttempts: 0,
+      radioprotection: { ...initialState.radioprotection },
+      criticalErrors: [],
+      generatedImage: null,
+      detectedErrors: [],
+      // Fase pre-clínica omesa: no hi ha dades pre-clíniques (simulationOnly)
+      preClinicalData: null,
+      preparationScores: {
+        equipment: null,
+        sterilization: null,
+        emotional: null,
+        ohs: null,
+      },
+      analytics: null,
+      showIdealBeam: false,
     });
   },
   

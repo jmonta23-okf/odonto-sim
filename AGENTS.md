@@ -43,6 +43,7 @@ Requisit: **Node.js `^20.19.0 || >=22.12.0`** (`engines`). No instal·lar `vite-
 | `/preclinical` | `PreClinicalPhasePage` | fase pre-clínica (6 pestanyes) |
 | `/preparation` | `PreparationPage` | preparació i seguretat |
 | `/simulation` | `SimulationLayout` | posicionament + exposició + imatge |
+| `/sandbox` i `/sandbox/:tier` | `SandboxEntry` | **pràctica ràpida 3D**: crea una sessió `startSandboxSession(tier)` (`simulationMode: 'free'`, `preClinicalData: null`, àlies `DEMO3D` si no n'hi ha) i munta `SimulationLayout` directament. Recarregar (F5) o obrir l'URL en una pestanya nova torna a entrar al box. El Dashboard només mostra el botó «⚡ Pràctica ràpida 3D» en mode **Lliure**. |
 | `/debriefing` i `/debriefing/:sessionId` | `Debriefing` | informe; **desa la sessió a OdontoSimDB** (`saveCompletedSession`) |
 | `/teacher` i `/teacher/*` | `RequireTeacher` → `TeacherApp` | si no hi ha sessió docent mostra `TeacherLogin` |
 | `*` | rutes de l'alumne | `BrowserRouter` + `base: '/'` |
@@ -84,6 +85,13 @@ Requisit: **Node.js `^20.19.0 || >=22.12.0`** (`engines`). No instal·lar `vite-
 - `docs/MANUAL_DOCENT.md`, `docs/GUIA_RAPIDA_DOCENT.md`, `docs/SESSION_LOG.md`.
 - Marc legal: **RD 769/2014**, **RD 601/2019**, **RD 1085/2009**, **RD 1029/2022**, **RD 1976/1999**, **CSN GS 5.11** i **IS-17**, ICRP 103. *Mai* les quatre cites errònies del Sprint 0 (decret inexistent de 2018, títol d'Acuicultura, instrucció del CSN de centrals nuclears i enllaç BOE erroni); el test de regressió les vigila.
 - Tests de regressió: `src/modules/anamnesis/__tests__/normativeIntegrity.test.ts` (les cadenes prohibides es construeixen per concatenació).
+
+## ⚡ Pràctica ràpida 3D (`/sandbox`)
+
+- `startSandboxSession(tier = 'bronze')` (Zustand) → `createSandboxScenario(tier)` (`src/data/sandboxScenario.ts`): reutilitza `generateRandomScenario`, id `sandbox_<tier>_<timestamp>` (no compta com a missió perquè `normalizeMissionId` el deixa com a `sandbox_bronze`), `simulationMode: 'free'`, `currentPhase: 'preparation'` (Fase A del box), `exposureAttempts: 0`, `preClinicalData: null` (la nota surt amb `simulationOnly: true`).
+- Si no hi ha `studentName`, assigna l'àlies **`DEMO3D`** (no apareix el modal de registre).
+- A `SimulationLayout` hi ha una cinta verda discreta en flux (no tapa els controls) quan `simulationMode === 'free'` i no hi ha `preClinicalData`: «Mode pràctica ràpida 3D · Fase pre-clínica omesa (no avalua RA4/RA6.1/RA6.2)» + «Tornar a l'inici».
+- `DevPanel` continua **només** amb `VITE_DEV_MODE=true` (en producció `false`).
 
 ## ✅ Definition of Done (obligatòria abans de tancar qualsevol tasca)
 

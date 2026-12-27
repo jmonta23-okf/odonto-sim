@@ -475,6 +475,27 @@ export const Dashboard: React.FC = () => {
         {/* MISSIÓ ALEATÒRIA */}
         {/* ============================================ */}
         <section className="mb-8">
+          {/* Drecera de pràctica ràpida: només visible en mode Lliure */}
+          {selectedMode === SimulationMode.Free && (
+            <button
+              type="button"
+              onClick={() => {
+                clinicalAudio.play('success');
+                navigate('/sandbox');
+              }}
+              className="w-full mb-3 py-3 px-5 bg-emerald-600/20 hover:bg-emerald-600/30 border-2 border-emerald-500/50 text-emerald-200 rounded-xl transition-all flex items-center justify-between gap-3 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+            >
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
+                <Zap className="w-4 h-4" />
+                Pràctica ràpida 3D
+                <span className="text-[11px] font-normal text-emerald-300/80">
+                  Accés directe al box 3D · sense fase pre-clínica
+                </span>
+              </span>
+              <ChevronRight className="w-4 h-4 flex-shrink-0" />
+            </button>
+          )}
+
           <button
             onClick={() => handleStartMission()}
             className="w-full py-5 px-6 bg-gradient-to-r from-clinical-blue to-blue-600 hover:from-blue-500 hover:to-blue-500 text-white rounded-2xl font-semibold text-lg shadow-lg shadow-clinical-blue/30 transition-all flex items-center justify-center gap-3 group"

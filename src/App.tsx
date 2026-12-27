@@ -10,6 +10,7 @@ import { TeacherApp } from './teacher/TeacherApp';
 import { RequireTeacher } from './teacher/RequireTeacher';
 import { DevPanel } from './shared/components/DevPanel';
 import { PwaNotice } from './shared/components/PwaNotice';
+import { SandboxEntry } from './app/SandboxEntry';
 
 const isDevMode = import.meta.env.VITE_DEV_MODE === 'true';
 
@@ -28,6 +29,9 @@ function App() {
                     <Route path="/preclinical" element={<PreClinicalPhasePage />} />
                     <Route path="/preparation" element={<PreparationPage />} />
                     <Route path="/simulation" element={<SimulationLayout />} />
+                    {/* Pràctica ràpida 3D: entra directe al box sense pre-clínica ni preparació */}
+                    <Route path="/sandbox" element={<SandboxEntry />} />
+                    <Route path="/sandbox/:tier" element={<SandboxEntry />} />
                     <Route path="/debriefing" element={<Debriefing />} />
                     <Route path="/debriefing/:sessionId" element={<Debriefing />} />
                   </Routes>

@@ -435,8 +435,8 @@ export const Debriefing: React.FC = () => {
                   </>
                 ) : (
                   <span className="px-3 py-1.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300">
-                    ⚠️ No s'ha completat la fase pre-clínica: la nota es calcula només amb la
-                    simulació (sense el 45 % de la pre-clínica).
+                    ⚠️ Nota calculada només amb la simulació: no s'ha completat la fase pre-clínica
+                    (es descompta el 45 % de RA4/RA5.6/RA6.1/RA6.2).
                   </span>
                 )}
                 {!computedAnalytics.scoring.passed && computedAnalytics.overall >= 50 && (

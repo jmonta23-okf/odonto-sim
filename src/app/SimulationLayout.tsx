@@ -24,6 +24,7 @@ import { ExposurePanel } from '@/modules/exposure-control/ExposurePanel';
 import { RadioprotectionPanel } from '@/modules/radioprotection/RadioprotectionPanel';
 import { ImageViewer } from '@/modules/evaluation/ImageViewer';
 import { PhaseIndicator } from '@/shared/components/PhaseIndicator';
+import { SimulationMode } from '@/types';
 import { ErrorOverlay } from '@/shared/components/ErrorOverlay';
 import { AlertTriangle, ArrowLeft, Maximize2, Minimize2, HelpCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -83,6 +84,13 @@ export const SimulationLayout: React.FC = () => {
       </div>
     );
   }
+
+  // Pràctica ràpida 3D (/sandbox): mode free sense fase pre-clínica
+  const isQuickPractice =
+    scenario.simulationMode === SimulationMode.Free && !simulation.preClinicalData;
+  const panelStickyClass = isQuickPractice
+    ? 'lg:top-[100px] lg:h-[calc(100vh-100px)]'
+    : 'lg:top-[68px] lg:h-[calc(100vh-68px)]';
   
   return (
     <div className="min-h-screen flex flex-col bg-slate-900">
@@ -141,6 +149,25 @@ export const SimulationLayout: React.FC = () => {
         </div>
       </div>
       
+      {/* Cinta de pràctica ràpida 3D (en flux, no tapa els controls) */}
+      {isQuickPractice && (
+        <div className="flex-shrink-0 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-[11px] text-emerald-200">
+          <span>
+            ⚡ Mode pràctica ràpida 3D · Fase pre-clínica omesa (no avalua RA4/RA6.1/RA6.2)
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              simulation.resetSimulation();
+              navigate('/');
+            }}
+            className="cursor-pointer underline decoration-dotted underline-offset-2 hover:text-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+          >
+            Tornar a l&apos;inici
+          </button>
+        </div>
+      )}
+
       {/* ============================================ */}
       {/* MAIN CONTENT: ESQUERRA + CENTRE + DRETA */}
       {/* Permet scroll natiu en pantalles petites */}
@@ -151,7 +178,7 @@ export const SimulationLayout: React.FC = () => {
         {/* LEFT PANEL - COMANDAMENTS */}
         {/* Scroll intern sempre actiu per garantir accessibilitat */}
         {/* ============================================ */}
-        <div className="w-full lg:w-96 lg:sticky lg:top-[68px] lg:h-[calc(100vh-68px)] overflow-y-auto border-r border-slate-700/50 bg-slate-900/95 order-2 lg:order-1">
+        <div className={`w-full lg:w-96 lg:sticky ${panelStickyClass} overflow-y-auto border-r border-slate-700/50 bg-slate-900/95 order-2 lg:order-1`}>
           <div className="p-3">
             {currentPhase === 'preparation' && <RadioprotectionPanel />}
             {currentPhase === 'positioning' && <PositioningControls />}
@@ -270,7 +297,7 @@ export const SimulationLayout: React.FC = () => {
         {/* RIGHT PANEL - INFORMACIÓ CLÍNICA */}
         {/* Scroll intern sempre actiu per garantir accessibilitat */}
         {/* ============================================ */}
-        <div className="w-full lg:w-72 lg:sticky lg:top-[68px] lg:h-[calc(100vh-68px)] overflow-y-auto border-l border-slate-700/50 bg-slate-900/80 order-3">
+        <div className={`w-full lg:w-72 lg:sticky ${panelStickyClass} overflow-y-auto border-l border-slate-700/50 bg-slate-900/80 order-3`}>
           <div className="p-3">
             <div className="diegetic-panel p-3">
               <h3 className="text-xs font-semibold text-white mb-2 flex items-center gap-2">

@@ -1,7 +1,7 @@
 {
   "name": "odonto-sim-dental-radiography-simulator",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "description": "Simulador 3D immersiu de radiodiagnòstic dental per al CFGS d'Higiene Bucodental (Mòdul 0732 - RA5 i RA6)",
   "author": {
