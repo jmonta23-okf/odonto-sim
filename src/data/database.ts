@@ -71,7 +71,7 @@ export async function clearAllData(): Promise<void> {
 }
 
 /**
- * Exporta les dades en format JSON (anonimitzat per defecte)
+ * Exporta les dades en format JSON (pseudonimitzat per defecte)
  */
 export async function exportData(): Promise<string> {
   const data = {

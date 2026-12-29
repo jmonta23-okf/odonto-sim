@@ -3,6 +3,10 @@ import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
+import { buildServiceWorkerSource } from './src/shared/utils/swSource';
+
+/** Prefix de les cachés del Service Worker (mai s'esborren amb el Pànic RGPD) */
+const CACHE_PREFIX = 'odonto-sim-';
 
 /**
  * Plugin propi de PWA (mateix patró que FARMA-SIM): després del build genera
@@ -20,105 +24,6 @@ import { join, relative, resolve, sep } from 'node:path';
 function odontoSimServiceWorker(): Plugin {
   let outDir = resolve(process.cwd(), 'dist');
   let log = false;
-
-  const swTemplate = (version: string, precache: string[]) => `/* ODONTO-SIM · Service Worker generat pel build (v${version}) */
-const VERSION = '${version}';
-const CACHE_NAME = 'odonto-sim-' + VERSION;
-const PRECACHE_URLS = ${JSON.stringify(precache, null, 2)};
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)));
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key.startsWith('odonto-sim-') && key !== CACHE_NAME)
-            .map((key) => caches.delete(key))
-        )
-      )
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
-});
-
-function isCacheFirst(url) {
-  return url.pathname.startsWith('/assets/');
-}
-
-async function cacheFirst(request) {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(request);
-  if (cached) return cached;
-  const response = await fetch(request);
-  if (response && response.ok) {
-    await cache.put(request, response.clone());
-  }
-  return response;
-}
-
-async function networkFirstNavigation(request) {
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    const response = await fetch(request);
-    if (response && response.ok) {
-      await cache.put('/index.html', response.clone());
-    }
-    return response;
-  } catch (error) {
-    const cached = await cache.match('/index.html');
-    if (cached) return cached;
-    return new Response(
-      '<!doctype html><meta charset="utf-8"><title>ODONTO-SIM</title><p>Sense connexió i sense còpia local disponible.</p>',
-      { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }
-    );
-  }
-}
-
-async function networkFirstAsset(request) {
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    const response = await fetch(request);
-    if (response && response.ok) {
-      await cache.put(request, response.clone());
-    }
-    return response;
-  } catch (error) {
-    const cached = await cache.match(request);
-    if (cached) return cached;
-    return new Response('', { status: 504, statusText: 'Offline' });
-  }
-}
-
-self.addEventListener('fetch', (event) => {
-  const request = event.request;
-  if (request.method !== 'GET') return;
-
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-
-  if (request.mode === 'navigate') {
-    event.respondWith(networkFirstNavigation(request));
-    return;
-  }
-
-  if (isCacheFirst(url)) {
-    event.respondWith(cacheFirst(request));
-    return;
-  }
-
-  event.respondWith(networkFirstAsset(request));
-});
-`;
 
   return {
     name: 'odonto-sim-service-worker',
@@ -138,23 +43,39 @@ self.addEventListener('fetch', (event) => {
       };
       walk(outDir);
 
+      // Fitxers d'infraestructura de Cloudflare Pages que NO es serveixen per HTTP
+      // (un 404 a cache.addAll() invalidaria tot el precache)
+      const infraFiles = new Set(['sw.js', '_headers', '_redirects', 'wrangler.json', '.assetsignore']);
       const precache = files
-        // fora el propi sw.js i fitxers ocults (.DS_Store, etc.)
-        .filter((f) => f !== 'sw.js' && !f.split('/').some((part) => part.startsWith('.')))
+        // fora el propi sw.js, la configuració de Cloudflare i fitxers ocults (.DS_Store, etc.)
+        .filter(
+          (f) =>
+            !infraFiles.has(f) &&
+            !infraFiles.has(f.split('/')[f.split('/').length - 1]) &&
+            !f.split('/').some((part) => part.startsWith('.'))
+        )
         .sort()
-        .map((f) => `/${f}`);
+        // Cloudflare Pages redirigeix /index.html → /: es precacheja '/' (mai /index.html)
+        .map((f) => (f === 'index.html' ? '/' : `/${f}`));
 
       const hash = createHash('sha256');
       for (const f of precache) {
         hash.update(f);
-        hash.update(readFileSync(join(outDir, f.slice(1))));
+        hash.update(readFileSync(join(outDir, f === '/' ? 'index.html' : f.slice(1))));
       }
       const version = hash.digest('hex').slice(0, 12);
 
-      writeFileSync(join(outDir, 'sw.js'), swTemplate(version, precache), 'utf-8');
+      writeFileSync(
+        join(outDir, 'sw.js'),
+        buildServiceWorkerSource({ cachePrefix: CACHE_PREFIX, version, precache }),
+        'utf-8'
+      );
       if (log) {
         const kb = (
-          precache.reduce((sum, f) => sum + statSync(join(outDir, f.slice(1))).size, 0) / 1024
+          precache.reduce(
+            (sum, f) => sum + statSync(join(outDir, f === '/' ? 'index.html' : f.slice(1))).size,
+            0
+          ) / 1024
         ).toFixed(0);
         console.log(
           `\n  sw.js generat · versió ${version} · ${precache.length} fitxers precachejats (${kb} kB)`

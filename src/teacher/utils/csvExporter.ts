@@ -4,9 +4,15 @@
  * 
  * Si els alumnes han estat importats prèviament des del SAGA, utilitza els NIA reals.
  * En cas contrari, genera NIA simulats.
+ *
+ * Privadesa: la columna NIA (Número d'Identificació de l'Alumne) és una DADA
+ * PERSONAL IDENTIFICATIVA; el CSV resultant no s'ha de pujar a cap IA externa
+ * ni compartir fora dels canals del centre (vegeu NOTICE.md).
+ * Seguretat: totes les cel·les passen per `csvCell()` (anti-fórmules + RFC-4180).
  */
 import type { StudentSession, TeacherSettings, ImportedStudent } from '../types';
 import { PASS_SCORE, gradeFor } from '@/shared/utils/scoring';
+import { csvCell, EMPTY_CELL } from '@/shared/utils/csvSafety';
 
 interface ExportOptions {
   sessions: StudentSession[];
@@ -59,7 +65,7 @@ export function generateSAGACSV(options: ExportOptions): string {
 
   // Capçalera del CSV (format SAGA)
   const headers = [
-    'NIA', // Número d'identificació de l'alumne (simulat)
+    'NIA', // Número d'Identificació de l'Alumne (NIA): DADA PERSONAL IDENTIFICATIVA
     'COGNOMS_NOM',
     'MODUL',
     'RA5_PrecisióGeomètrica', // 0-10
@@ -140,8 +146,13 @@ export function generateSAGACSV(options: ExportOptions): string {
       ]);
     });
 
-  // Convertir a CSV
-  return rows.map((row) => row.map((cell) => escapeCSV(cell, separator)).join(separator)).join('\n');
+  // Sense cap sessió: una sola fila de «—» (mai zeros falsos)
+  if (studentMap.size === 0) {
+    rows.push(headers.map(() => EMPTY_CELL));
+  }
+
+  // Convertir a CSV (totes les cel·les passen per csvCell: anti-fórmules + RFC-4180)
+  return rows.map((row) => row.map((cell) => csvCell(cell)).join(separator)).join('\n');
 }
 
 /**
@@ -190,6 +201,9 @@ export function generateSummaryCSV(options: ExportOptions): string {
     if (s.errors.overexposure) errorCounts.overexposure++;
   });
 
+  const hasData = totalSessions > 0;
+  const dash = EMPTY_CELL;
+
   rows.push(
     ['Cohort', cohortName],
     ['Curs acadèmic', academicYear],
@@ -198,19 +212,19 @@ export function generateSummaryCSV(options: ExportOptions): string {
     ['---', '---'],
     ['Total alumnes', String(uniqueStudents)],
     ['Total sessions', String(totalSessions)],
-    ['Mitjana RA5', `${avgRA5.toFixed(1)}%`],
-    ['Mitjana RA6', `${avgRA6.toFixed(1)}%`],
-    ['Taxa aprovats', `${passRate.toFixed(1)}%`],
+    ['Mitjana RA5', hasData ? `${avgRA5.toFixed(1)}%` : dash],
+    ['Mitjana RA6', hasData ? `${avgRA6.toFixed(1)}%` : dash],
+    ['Taxa aprovats', hasData ? `${passRate.toFixed(1)}%` : dash],
     ['---', '---'],
-    ['Errors: Elongació', String(errorCounts.elongation)],
-    ['Errors: Escurçament', String(errorCounts.foreshortening)],
-    ['Errors: Superposició', String(errorCounts.overlapping)],
-    ['Errors: Tall de con', String(errorCounts.coneCut)],
-    ['Errors: Subexposició', String(errorCounts.underexposure)],
-    ['Errors: Sobreexposició', String(errorCounts.overexposure)]
+    ['Errors: Elongació', hasData ? String(errorCounts.elongation) : dash],
+    ['Errors: Escurçament', hasData ? String(errorCounts.foreshortening) : dash],
+    ['Errors: Superposició', hasData ? String(errorCounts.overlapping) : dash],
+    ['Errors: Tall de con', hasData ? String(errorCounts.coneCut) : dash],
+    ['Errors: Subexposició', hasData ? String(errorCounts.underexposure) : dash],
+    ['Errors: Sobreexposició', hasData ? String(errorCounts.overexposure) : dash]
   );
 
-  return rows.map((row) => row.map((cell) => escapeCSV(cell, separator)).join(separator)).join('\n');
+  return rows.map((row) => row.map((cell) => csvCell(cell)).join(separator)).join('\n');
 }
 
 /**
@@ -233,13 +247,6 @@ export function downloadCSV(csvContent: string, filename: string): void {
 
 function formatNumber(num: number, decimal: string): string {
   return num.toFixed(2).replace('.', decimal);
-}
-
-function escapeCSV(cell: string, separator: string): string {
-  if (cell.includes(separator) || cell.includes('"') || cell.includes('\n')) {
-    return `"${cell.replace(/"/g, '""')}"`;
-  }
-  return cell;
 }
 
 function generateObservations(sessions: StudentSession[]): string {

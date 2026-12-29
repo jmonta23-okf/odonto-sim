@@ -18,6 +18,7 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import { TeacherBanner } from './components/TeacherBanner';
+import { DefaultPinWarning } from './components/DefaultPinWarning';
 
 export type TeacherView =
   | 'dashboard'
@@ -152,7 +153,7 @@ export const TeacherLayout: React.FC<TeacherLayoutProps> = ({
                 </span>
               </div>
             </div>
-            <div className="text-xs text-slate-500">
+            <div className="text-xs text-slate-600">
               {new Date().toLocaleDateString('ca-ES', {
                 weekday: 'long',
                 year: 'numeric',
@@ -164,7 +165,10 @@ export const TeacherLayout: React.FC<TeacherLayoutProps> = ({
         </header>
 
         {/* Page content */}
-        <main className="p-6 pb-24 min-h-[calc(100vh-120px)]">{children}</main>
+        <main className="p-6 pb-24 min-h-[calc(100vh-120px)]">
+          <DefaultPinWarning theme="light" className="mb-5" />
+          {children}
+        </main>
 
         {/* Banner del docent (professional, sense referència a radiació) */}
         <TeacherBanner />

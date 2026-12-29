@@ -6,7 +6,8 @@
  * © ODONTO-SIM v1.0 - Josep Montañà Piqué · GPL-3.0
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { generateSAGACSV, downloadCSV } from '../csvExporter';
+import { generateSAGACSV, downloadCSV, generateSummaryCSV } from '../csvExporter';
+import { csvCell } from '@/shared/utils/csvSafety';
 import type { ImportedStudent, StudentSession, TeacherSettings } from '../../types';
 
 function makeSession(name: string, score = 80): StudentSession {
@@ -181,5 +182,52 @@ describe('downloadCSV', () => {
     expect(text).toContain('12345678;GARCIA PUIG, MARIA');
     expect(click).toHaveBeenCalledTimes(1);
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:test');
+  });
+});
+
+describe('csvCell · protecció contra fórmules (CSV injection)', () => {
+  it.each(['=1+1', '+1+1', '-1+1', '@SUM(A1:A2)', ' =1+1', '  =1+1', '\n=1+1', '\t=1+1', '\r=1+1'])(
+    'neutralitza la fórmula %j amb un apòstrof davant',
+    (value) => {
+      const cell = csvCell(value);
+      const unquoted = cell.replace(/^"|"$/g, '');
+      expect(unquoted.startsWith("'")).toBe(true);
+    }
+  );
+
+  it('entrecomilla si hi ha punt i coma, cometes o salts i escapa les cometes', () => {
+    expect(csvCell('GARCIA PUIG, MARIA')).toBe('GARCIA PUIG, MARIA');
+    expect(csvCell('PUIG; MARIA')).toBe('"PUIG; MARIA"');
+    expect(csvCell('DIT "LA PETITA"')).toBe('"DIT ""LA PETITA"""');
+    expect(csvCell('línia1\nlínia2')).toBe('"línia1\nlínia2"');
+  });
+
+  it('no toca els textos normals ni els números', () => {
+    expect(csvCell('APTE')).toBe('APTE');
+    expect(csvCell('8,00')).toBe('8,00');
+    expect(csvCell('')).toBe('');
+    expect(csvCell('—')).toBe('—');
+  });
+
+  it('un nom maliciós amb fórmula surt neutralitzat al CSV del SAGA', () => {
+    const evil = makeSession('=cmd|/c calc.exe');
+    const csv = generateSAGACSV({ ...BASE_OPTIONS, sessions: [evil] });
+    expect(csv).toContain("'=cmd|/c calc.exe");
+    expect(csv).not.toMatch(/(^|;)=cmd\|/);
+  });
+
+  it('sense sessions: el CSV del SAGA mostra una fila de «—» (mai zeros falsos)', () => {
+    const csv = generateSAGACSV({ ...BASE_OPTIONS, sessions: [] });
+    const rows = csv.split('\n');
+    expect(rows).toHaveLength(2);
+    expect(rows[1].split(';').every((c) => c === '—')).toBe(true);
+  });
+
+  it('sense sessions: el resum mostra «—» a les mitjanes i a la taxa', () => {
+    const csv = generateSummaryCSV({ ...BASE_OPTIONS, sessions: [] });
+    expect(csv).toContain('Mitjana RA5;—');
+    expect(csv).toContain('Mitjana RA6;—');
+    expect(csv).toContain('Taxa aprovats;—');
+    expect(csv).toContain('Total sessions;0');
   });
 });

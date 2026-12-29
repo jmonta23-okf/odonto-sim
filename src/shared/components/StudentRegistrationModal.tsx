@@ -9,11 +9,13 @@
  * 
  * El codi s'utilitza per:
  *   - Personalitzar la benvinguda al Dashboard
- *   - Identificar l'alumne als exports JSON (Taulell Docent), anonimitzats per defecte
+ *   - Identificar l'alumne als exports JSON (Taulell Docent), pseudonimitzats
+ *     per defecte (codi/àlies, mai nom ni DNI)
  *   - Generar el studentId normalitzat (sanititzat)
  */
 import React, { useState, useEffect, useRef } from 'react';
 import { User, GraduationCap, Info } from 'lucide-react';
+import { validateStudentCode, STUDENT_CODE_ERROR_TEXT } from '@/shared/utils/studentCode';
 
 interface StudentRegistrationModalProps {
   isOpen: boolean;
@@ -41,19 +43,12 @@ export const StudentRegistrationModal: React.FC<StudentRegistrationModalProps> =
     e.preventDefault();
     
     const trimmed = name.trim();
-    if (trimmed.length < 2) {
-      setError('Introdueix el teu codi o àlies (mínim 2 caràcters)');
+    const codeError = validateStudentCode(trimmed);
+    if (codeError) {
+      setError(STUDENT_CODE_ERROR_TEXT[codeError]);
       return;
     }
-    if (trimmed.length > 30) {
-      setError('El codi és massa llarg (màxim 30 caràcters)');
-      return;
-    }
-    if (/\s/.test(trimmed)) {
-      setError("Escriu només un codi o àlies, sense espais (p. ex. HBD01). No hi posis el nom complet.");
-      return;
-    }
-    
+
     setError('');
     onSubmit(trimmed);
   };
@@ -82,7 +77,7 @@ export const StudentRegistrationModal: React.FC<StudentRegistrationModalProps> =
           >
             Benvingut/da al Simulador
           </h2>
-          <p className="text-sm text-slate-400 text-center mb-6">
+          <p className="text-sm text-slate-300 text-center mb-6">
             Identifica't amb el teu codi d'alumne per començar la sessió d'avui
           </p>
           
@@ -119,8 +114,12 @@ export const StudentRegistrationModal: React.FC<StudentRegistrationModalProps> =
                 />
               </div>
               {error && (
-                <p id="name-error" className="mt-2 text-xs text-red-400 flex items-center gap-1">
-                  <Info className="w-3 h-3" />
+                <p
+                  id="name-error"
+                  role="alert"
+                  className="mt-2 text-xs text-red-300 flex items-center gap-1"
+                >
+                  <Info className="w-3 h-3 flex-shrink-0" aria-hidden="true" />
                   {error}
                 </p>
               )}
@@ -133,8 +132,8 @@ export const StudentRegistrationModal: React.FC<StudentRegistrationModalProps> =
                 <br />
                 Fes servir només el codi que t'ha donat el teu docent: no hi escriguis el nom
                 complet, el DNI ni cap dada personal. Les teves mètriques (RA5, RA6) s'exportaran
-                en JSON anonimitzat al final de cada sessió perquè el teu docent pugui avaluar
-                el teu progrés des del Taulell de Comandament.
+                en JSON pseudonimitzat (codi o àlies, mai el teu nom) al final de cada sessió
+                perquè el teu docent pugui avaluar el teu progrés des del Taulell de Comandament.
               </p>
             </div>
             
@@ -148,7 +147,7 @@ export const StudentRegistrationModal: React.FC<StudentRegistrationModalProps> =
           </form>
           
           {/* Peu */}
-          <p className="text-[10px] text-slate-500 text-center mt-6">
+          <p className="text-xs text-slate-400 text-center mt-6">
             CFGS Higiene Bucodental · Mòdul 0732 · ODONTO-SIM v1.0
           </p>
         </div>

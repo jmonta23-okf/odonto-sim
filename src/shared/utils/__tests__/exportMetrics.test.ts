@@ -1,6 +1,6 @@
 /**
  * exportMetrics.test.ts
- * Exportació anonimitzada per defecte, reflexió metacognitiva i compatibilitat
+ * Exportació pseudonimitzada per defecte, reflexió metacognitiva i compatibilitat
  * amb el validador del Taulell Docent (jsonValidator).
  *
  * © ODONTO-SIM v1.0 - Josep Montañà Piqué · GPL-3.0
@@ -58,7 +58,7 @@ const scenario = {
 
 const START = new Date('2026-06-18T09:00:00Z');
 
-describe('buildSessionMetrics · anonimització', () => {
+describe('buildSessionMetrics · pseudonimització', () => {
   it('per defecte exporta ANONIMITZAT: sense nom d\'alumne ni nom real del pacient', () => {
     const metrics = buildSessionMetrics(analytics, scenario, 'HBD01', START);
 
@@ -111,8 +111,8 @@ describe('buildSessionMetrics · reflexió metacognitiva', () => {
   });
 });
 
-describe('jsonValidator · accepta JSON anonimitzat', () => {
-  it('valida un JSON anonimitzat (sense student.name) i agafa el studentId', () => {
+describe('jsonValidator · accepta JSON pseudonimitzat', () => {
+  it('valida un JSON pseudonimitzat (sense student.name) i agafa el studentId', () => {
     const metrics = buildSessionMetrics(analytics, scenario, 'HBD01', START);
     const result = validateStudentJSON(metrics);
 
@@ -122,7 +122,7 @@ describe('jsonValidator · accepta JSON anonimitzat', () => {
     expect(result.session?.scoring.grade).toBe('Excel·lent');
   });
 
-  it('valida un JSON anonimitzat amb reflexió i la retalla a 1.000', () => {
+  it('valida un JSON pseudonimitzat amb reflexió i la retalla a 1.000', () => {
     const metrics = buildSessionMetrics(analytics, scenario, 'HBD01', START, undefined, undefined, {
       reflection: 'x'.repeat(1500),
     });

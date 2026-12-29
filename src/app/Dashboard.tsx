@@ -572,7 +572,7 @@ export const Dashboard: React.FC = () => {
             </div>
           </div>
           <div className="mt-3 flex justify-center">
-            <PanicRgpdButton theme="dark" />
+            <PanicRgpdButton theme="dark" variant="student" studentId={studentName ?? ''} />
           </div>
         </div>
       </footer>

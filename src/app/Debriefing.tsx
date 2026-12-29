@@ -259,7 +259,7 @@ export const Debriefing: React.FC = () => {
     navigate('/');
   };
   
-  // Opcions d'exportació (RGPD): anonimitzat per defecte + reflexió metacognitiva
+  // Opcions d'exportació (RGPD): pseudonimitzat per defecte (codi/àlies) + reflexió metacognitiva
   const [anonymized, setAnonymized] = useState(true);
   const [reflection, setReflection] = useState('');
 
@@ -682,11 +682,11 @@ export const Debriefing: React.FC = () => {
                     className="mt-1 w-4 h-4 accent-clinical-blue"
                   />
                   <span className="text-xs text-slate-300">
-                    <strong className="text-white">Exportar anonimitzat (només codi d'alumne)</strong>
+                    <strong className="text-white">Exportar pseudonimitzat (només codi d'alumne)</strong>
                     <span className="block text-slate-400">
-                      Recomanat i actiu per defecte: el JSON no inclou cap nom ni cognoms; només el
-                      codi d'alumne i el nom genèric «Pacient simulat». Desactiva-ho només si el
-                      docent et demana explícitament el nom.
+                      Recomanat i actiu per defecte: el JSON surt pseudonimitzat (només el codi o
+                      àlies d'alumne i el nom genèric «Pacient simulat»), sense cap nom ni cognoms.
+                      Desactiva-ho només si el docent et demana explícitament el nom.
                     </span>
                   </span>
                 </label>

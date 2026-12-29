@@ -38,7 +38,7 @@ export function validateStudentJSON(data: unknown): ValidationResult {
     return { valid: false, errors, warnings };
   }
 
-  // El JSON pot ser ANONIMITZAT: llavors no porta `student.name` i cal fer servir
+  // El JSON pot ser PSEUDONIMITZAT: llavors no porta `student.name` i cal fer servir
   // el codi/àlies (`student.studentId`) com a identificador.
   const studentMeta = metadata.student as { name?: string; studentId?: string } | undefined;
   const studentName =

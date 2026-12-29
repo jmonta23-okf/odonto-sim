@@ -14,7 +14,7 @@
 - **Llicència:** GNU GPL-3.0-or-later (codi, `LICENSE` íntegra oficial) + CC BY-NC-SA 4.0 (continguts, `LICENSE-CONTENT.md`). Declaracions a `NOTICE.md`.
 - **Entorn:** sense backend. IndexedDB amb Dexie (`OdontoSimDB` per a l'alumne, `OdontoSimTeacherDB` per al docent).
 - **Repositori:** `jmonta23-okf/odonto-sim` · branca `main` · CI a `.github/workflows/ci.yml`.
-- **Entorn Node Linux del contenidor:** `export PATH=/opt/hermes/tools/node-26.12.1-linux-arm64/bin:$PATH`.
+- **Entorn Node Linux:** vegeu el peu d'aquest document (rutes del contenidor).
 
 ## 🏗️ Stack (versions reals de `package.json`)
 
@@ -50,12 +50,16 @@ Requisit: **Node.js `^20.19.0 || >=22.12.0`** (`engines`). No instal·lar `vite-
 
 `VITE_DEV_MODE=true` (només dev) mostra el `DevPanel`. En producció `false`.
 
-## 🔐 Sessió docent i privadesa
+## 🔐 Sessió docent i privadesa (v1.0.3)
 
-- **Login docent:** selector de rol (`docent`/`admin`/`higiene`) + **PIN** (`import.meta.env.VITE_TEACHER_PIN || '1234'`). Sessió a `sessionStorage` (`odontosim_teacher_session`, `{role, loginAt}`). És un **bloqueig pedagògic d'UX client-side, no seguretat criptogràfica**.
+- **Login docent:** selector de rol (`docent`/`admin`/`higiene`) + **PIN** (`import.meta.env.VITE_TEACHER_PIN || '1234'`). Sessió a `sessionStorage` (`odontosim_teacher_session`, `{role, loginAt}`). És un **bloqueig pedagògic d'UX client-side, no seguretat criptogràfica**. Si `VITE_TEACHER_PIN` no està definit, `DefaultPinWarning` (ambre) ho avisa a `TeacherLogin` i a `TeacherLayout` (`src/teacher/utils/pinConfig.ts`).
 - **SAGA:** el CSV (`#;"ALUMNE";"DOCUMENT IDENTITAT"`, BOM UTF-8) es valida en memòria; el document es desa **ofuscat** (`****1234`) o buit; duplicats de NIA i de document detectats amb `Set` en memòria. Mai text pla persistit.
-- **`exportMetrics.ts`:** `{ anonymized = true, reflection }` — per defecte omet `student.name` i posa `patient.name = 'Pacient simulat'`; `reflection` màx. 1.000 caràcters (trim). `sanitizeStudentAlias()`.
-- **`panicRgpd.ts`:** `executePanicRgpd()` esborra `OdontoSimDB`, la BD amb el nom històric heretat del generador inicial (cadena literal dins `panicRgpd.ts`), `OdontoSimTeacherDB` i les BD `OdontoSim*` que reporti el navegador; `localStorage`; `sessionStorage`; `caches`. `PanicRgpdButton` = diàleg en 2 passos amb `ESBORRAR` i `Escape` (Dashboard + TeacherSettings).
+- **`exportMetrics.ts`:** `{ anonymized = true, reflection }` — **pseudonimització** per defecte: omet `student.name`, posa `patient.name = 'Pacient simulat'`; `reflection` màx. 1.000 caràcters (trim). `sanitizeStudentAlias()`.
+- **`studentCode.ts`:** validació estricta del codi/àlies (2–12 caràcters alfanumèrics amb ≥ 1 dígit; rebutja DNI/NIE, telèfons, noms amb punts/espais/accents). Integrat a `StudentRegistrationModal` (`role="alert"`).
+- **`csvSafety.ts`:** `csvCell()` neutralitza fórmules (`=`, `+`, `-`, `@`, tabulador, `\r`) i entrecomilla RFC-4180; totes les cel·les de `csvExporter.ts` hi passen. Sense dades → `—` (mai zeros falsos). El parser del SAGA (`sagaImporter.ts`) és *quote-aware* (respecta `;` dins de cometes i `""`).
+- **`panicRgpd.ts`:** dues variants. `executePanicRgpd()` (global, només `TeacherSettings`): esborra les BD de l'app (`OdontoSimDB`, la de nom històric, `OdontoSimTeacherDB` i `OdontoSim*`), `localStorage`, `sessionStorage` i només les cachés `odonto-sim-user-data*`. `executeStudentPanic(studentId)` (Dashboard, `variant="student"`): esborra només les files d'aquest alumne (`analytics`/`progress`, insensible a majúscules), el seu `odontosim_student_name` i les seves exportacions locals. Tots dos preserven la caché app-shell `odonto-sim-*`. `defaultPanicEnv` propaga `errors[]` i llança si alguna part falla. `PanicRgpdButton` = diàleg en 2 passos amb `ESBORRAR`, focus trap (Tab/Shift+Tab), `Escape` i retorn del focus.
+- **`urlSafety.ts`:** `isSafeHttpUrl()` (només `http:`/`https:`) filtra els enllaços de `DocumentationModal` i `LegalFramework`.
+- **Service Worker:** font a `src/shared/utils/swSource.ts` (`buildServiceWorkerSource`), usada per `odontoSimServiceWorker()` a `vite.config.ts`; precache amb `'/'` (mai `'/index.html'`), fallback `caches.match('/')` i reconstrucció si `hit.redirected`; `public/_headers` amb `no-cache` per a `/sw.js` i `/index.html`; icones PNG generades amb Pillow (`icon-192/512`, `icon-maskable-192/512`) a `public/` i al manifest. `PwaNotice` no recarrega a la primera visita (`hadController`).
 - **Prohibició `[OIA-03]` `[OIA-37]`:** cap CSV del SAGA ni JSON identificable d'alumnes a eines d'IA externes. Avís ambre a `StudentImporter`, `JSONUploader` i `ExportSAGA`.
 
 ## 🩻 Motor radiogràfic (`src/modules/xray-engine/XRayEngine.ts`)
@@ -96,11 +100,11 @@ Requisit: **Node.js `^20.19.0 || >=22.12.0`** (`engines`). No instal·lar `vite-
 ## ✅ Definition of Done (obligatòria abans de tancar qualsevol tasca)
 
 ```bash
-export PATH=/opt/hermes/tools/node-26.12.1-linux-arm64/bin:$PATH
+# (PATH del Node Linux: vegeu el peu)
 npx tsc -b        # 0 errors
 npm run lint      # 0 errors (queden avisos no bloquejants: no-explicit-any i react-refresh)
-npm test          # 9 fitxers / 80 tests, 100 % verd
-npm run build     # OK, dist/ < 2 MB, amb dist/sw.js generat (precache real)
+npm test          # 100 % verd (vegeu el recompte al SESSION_LOG)
+npm run build     # OK, dist/ < 2 MB, amb dist/sw.js generat (precache real, '/' i 0 '/index.html')
 ```
 
 - Català normatiu a tota la UI i documentació nova o modificada.
@@ -120,3 +124,14 @@ npm run build     # OK, dist/ < 2 MB, amb dist/sw.js generat (precache real)
 - Cap canvi de contingut clínic/normatiu sense contrast amb la font oficial (BOE, CSN) i sense passar els tests de regressió.
 - Mai tractar dades reals d'alumnat amb eines d'IA externes (`[OIA-03]` `[OIA-37]`).
 - Si una font no es pot verificar, dir-ho explícitament i no inventar-ne el contingut.
+
+---
+
+## 📌 Peu · entorn del contenidor
+
+Rutes privades del contenidor de treball (només per a l'agent; el repo no en depèn):
+
+```bash
+export PATH=/opt/hermes/tools/node-26.12.1-linux-arm64/bin:$PATH
+cd /opt/data/vault/ODONTO-SIM
+```

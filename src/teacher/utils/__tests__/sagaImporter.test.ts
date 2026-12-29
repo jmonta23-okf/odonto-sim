@@ -114,3 +114,29 @@ describe('sagaImporter · privadesa del document d\'identitat', () => {
     expect(obfuscateDocument('x1234567a')).toBe('****567A');
   });
 });
+
+describe('sagaImporter · parser RFC-4180 quote-aware', () => {
+  it('respecta els punts i coma dins de cometes dobles i les cometes escapades', () => {
+    // Nom amb ';' dins les cometes + cometa escapada; el document també porta ';'
+    const result = importSAGACSV(csv([
+      `98765432;"PUIG, MARIA ""LA PETITA""; GARCIA";"12345678A"`,
+    ]));
+
+    expect(result.errors).toHaveLength(0);
+    expect(result.stats.validStudents).toBe(1);
+    const student = result.students[0];
+    expect(student.nia).toBe('98765432');
+    expect(student.name).toBe('PUIG, MARIA "LA PETITA"; GARCIA');
+    expect(student.lastName).toBe('PUIG');
+    expect(student.firstName).toBe('MARIA "LA PETITA"; GARCIA');
+    expect(student.documentId).toBe('****678A');
+  });
+
+  it('treu el BOM i no trenca la primera línia ni amb BOM ni amb ; dins cometes', () => {
+    const result = importSAGACSV(csv([`11112222;"SENSE;COMA, ANNA";"23456789B"`], true));
+    expect(result.errors).toHaveLength(0);
+    expect(result.students).toHaveLength(1);
+    expect(result.students[0].name).toBe('SENSE;COMA, ANNA');
+    expect(result.students[0].documentId).toBe('****789B');
+  });
+});

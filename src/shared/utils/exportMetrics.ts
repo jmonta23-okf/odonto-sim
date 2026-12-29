@@ -33,7 +33,7 @@ export interface SessionMetricsExport {
       cycle: 'CFGS Higiene Bucodental';
     };
     student: {
-      /** Nom complet de l'alumne: S'OMET si l'exportació és anonimitzada (per defecte) */
+      /** Nom complet de l'alumne: S'OMET si l'exportació és pseudonimitzada (per defecte) */
       name?: string;
       studentId: string; // Codi o àlies sanititzat (ID intern)
       sessionStart: string; // ISO 8601
@@ -292,7 +292,7 @@ export function buildSessionMetrics(
   const sessionEnd = new Date();
   const sessionStart = sessionStartTime || sessionEnd;
 
-  // Anonimització ACTIVADA per defecte
+  // Pseudonimització ACTIVADA per defecte
   const anonymized = options.anonymized !== false;
   // Reflexió opcional: retallada i amb longitud limitada
   const reflection = (options.reflection ?? '').trim().slice(0, MAX_REFLECTION_LENGTH);

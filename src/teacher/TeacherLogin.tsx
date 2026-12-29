@@ -10,6 +10,7 @@
 import React, { useState } from 'react';
 import { Lock, Shield, FileJson, BarChart3, AlertCircle, KeyRound, UserCog } from 'lucide-react';
 import { useTeacherStore } from './hooks/useTeacherStore';
+import { DefaultPinWarning } from './components/DefaultPinWarning';
 import type { TeacherRole } from './types';
 
 const ROLS: { value: TeacherRole; label: string }[] = [
@@ -96,10 +97,12 @@ export const TeacherLogin: React.FC = () => {
               <Lock className="w-8 h-8 text-white" />
             </div>
             <h2 className="text-2xl font-bold text-slate-800">Accés Docent</h2>
-            <p className="text-slate-500 text-sm mt-1">
+            <p className="text-slate-600 text-sm mt-1">
               Introdueix el rol i el PIN d'accés docent del centre
             </p>
           </div>
+
+          <DefaultPinWarning theme="light" className="mb-5" />
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
@@ -139,7 +142,7 @@ export const TeacherLogin: React.FC = () => {
                   autoComplete="off"
                 />
               </div>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-600 mt-1">
                 El facilita el centre (variable d'entorn <code className="bg-slate-100 px-1 rounded">VITE_TEACHER_PIN</code>).
               </p>
             </div>
@@ -160,7 +163,7 @@ export const TeacherLogin: React.FC = () => {
             </button>
           </form>
 
-          <p className="mt-6 pt-4 border-t border-slate-200 text-[11px] leading-relaxed text-slate-500">
+          <p className="mt-6 pt-4 border-t border-slate-200 text-xs leading-relaxed text-slate-600">
             🔒 Aquest accés és un <strong>bloqueig pedagògic d'UX</strong> al navegador
             (costat client), pensat per evitar accessos accidentals de l'alumnat en ordinadors
             d'aula compartida. <strong>No és seguretat criptogràfica de servidor</strong>: no

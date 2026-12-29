@@ -12,6 +12,7 @@
  */
 
 import { useState } from 'react';
+import { isSafeHttpUrl } from '@/shared/utils/urlSafety';
 import { BookOpen, Scale, Building2, Shield, FileCheck, ExternalLink, RotateCcw } from 'lucide-react';
 
 interface LegalFrameworkProps {
@@ -399,7 +400,7 @@ export function LegalFramework({ onComplete }: LegalFrameworkProps) {
               <h3 className="text-xl font-bold text-gray-900">{selectedDoc.abreviatura}</h3>
               <p className="text-sm text-gray-600">{selectedDoc.titol} ({selectedDoc.any})</p>
             </div>
-            {selectedDoc.enllac && (
+            {selectedDoc.enllac && isSafeHttpUrl(selectedDoc.enllac) && (
               <a
                 href={selectedDoc.enllac}
                 target="_blank"

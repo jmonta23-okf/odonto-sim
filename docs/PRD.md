@@ -30,7 +30,7 @@
 | Motor d'imatge | *Ray tracing* WebGL/GLSL (shaders) | **Beer-Lambert procedural en CPU + Canvas 2D** (Three.js només per a l'escena 3D) | shaders → `v2.0` |
 | Avaluació | 45 % pre-clínica + 55 % simulació | **Implementat** (`scoring.ts`): `45/55`, `Apte ≥ 50`, `passed = nota ≥ 50 && inSafeZone` | fet |
 | Persistència | IndexedDB | **Fet**: `OdontoSimDB` v2 (`analytics` + `progress`), insígnies i estadístiques reals al Dashboard | fet |
-| SAGA i RGPD | Exportació SAGA + privadesa | **Fet**: DNI/NIE mai en clar (`****1234`), exportació anonimitzada per defecte, **Pànic RGPD** real, PIN docent `VITE_TEACHER_PIN` (UX client-side) | fet |
+| SAGA i RGPD | Exportació SAGA + privadesa | **Fet**: DNI/NIE mai en clar (`****1234`), exportació pseudonimitzada (codi/àlies) per defecte, **Pànic RGPD** real, PIN docent `VITE_TEACHER_PIN` (UX client-side) | fet |
 | i18n | CA/ES/EN integral | **`ca` complet** (92 claus) · `es`/`en` paritat 92/92 però **parcials** | integral → `v1.1` |
 | PWA | Offline-first instal·lable | **Fet**: PWA offline real (~1,7 MB), `dist/sw.js` propi, `manifest.json`, avís de nova versió | fet |
 | Accessibilitat | WCAG 2.1 AA | **Criteris aplicats**; **auditoria formal axe/Lighthouse pendent** | `v1.1` |

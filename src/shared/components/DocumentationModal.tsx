@@ -10,6 +10,7 @@
  * © ODONTO-SIM v1.0 - Josep Montañà Piqué · GPL-3.0
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { isSafeHttpUrl } from '@/shared/utils/urlSafety';
 import { BookOpen, ExternalLink, Globe, Search, Shield, Target, X } from 'lucide-react';
 import {
   docSections,
@@ -219,9 +220,9 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({ initialT
             </div>
           )}
 
-          {section.links && section.links.length > 0 && (
+          {section.links && section.links.filter((l) => isSafeHttpUrl(l.href)).length > 0 && (
             <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-800 pt-4">
-              {section.links.map((link) => (
+              {section.links.filter((l) => isSafeHttpUrl(l.href)).map((link) => (
                 <a
                   key={link.href}
                   href={link.href}

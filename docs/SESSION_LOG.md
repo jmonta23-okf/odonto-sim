@@ -23,6 +23,27 @@
 
 ---
 
+## v1.0.3 — Fixos universals de `sanitat-sim-template v1.3.2` (SW Cloudflare, Pànic alumne/global, CSV segur, codis estrictes, RIA 2026/1744) — 2026-12-27
+
+- **Service Worker Cloudflare-safe:** font extreta a `src/shared/utils/swSource.ts` (`buildServiceWorkerSource`), usada per `odontoSimServiceWorker()`; precache amb **`'/'`** (mai `'/index.html'`), fallback de navegació SPA a `caches.match('/')` amb reconstrucció si `hit.redirected`, cache-first per a `/assets/*` i xarxa de reserva per a la resta. `public/_headers` amb `Cache-Control: no-cache, no-store, must-revalidate` per a `/sw.js` i `/index.html`. Nou `serviceWorker.test.ts` (generador + `dist/sw.js`).
+- **Icones PWA PNG** generades amb Pillow (aproximació de `favicon.svg`; el contenidor no té cap rasteritzador SVG): `icon-192.png`, `icon-512.png`, `icon-maskable-192.png`, `icon-maskable-512.png`; `manifest.json` i `apple-touch-icon` actualitzats. El precache passa de 9 a **13 fitxers** (el generador exclou `_headers`, `_redirects`, `wrangler.json` i `.assetsignore`: Cloudflare no els serveix per HTTP i un 404 faria fallar `cache.addAll()`).
+- **`PwaNotice`:** guard `hadController` — `controllerchange` no recarrega la pàgina a la primera visita; només amb «Actualitza» o si un controlador previ ha estat substituït.
+- **Pànic RGPD en dos àmbits:** `panicRgpd.ts` amb `PanicEnv`, `deleteIndexedDbSafe(errors)`, `clearCachesSafe(errors)` (només cachés `odonto-sim-user-data*`, **preserva l'app-shell `odonto-sim-*`**), `defaultPanicEnv` que propaga `errors[]` i llança si alguna part falla; nou `executeStudentPanic(studentId)` / `defaultStudentPanicEnv(studentId)` (només files d'aquest alumne a `analytics`/`progress` insensible a majúscules, el seu `odontosim_student_name` i les seves exportacions; **no toca** `OdontoSimTeacherDB` ni altres alumnes). `PanicRgpdButton` amb `variant` (`student` al Dashboard, `global` a TeacherSettings), focus trap (Tab/Shift+Tab), `Escape`, retorn del focus i autofocus al camp `ESBORRAR`.
+- **CSV segur:** `src/shared/utils/csvSafety.ts` amb `csvCell()` (neutralitza `= + - @`, tabulador i `
+`, quoting RFC-4180) aplicat a totes les cel·les de `csvExporter.ts`; sense dades → `—` (mai zeros falsos); el parser del SAGA és *quote-aware* i s'ha afegit test de `;` dins de cometes i `""` escapat.
+- **Codis d'alumne estrictes:** `src/shared/utils/studentCode.ts` (2–12 alfanumèrics amb ≥ 1 dígit; rebutja DNI/NIE, telèfons i noms amb punts/espais/accents) integrat a `StudentRegistrationModal` amb `role="alert"`.
+- **Terminologia:** «anonimitzat» → **«pseudonimitzat (codi/àlies)»** a `Debriefing`, `StudentRegistrationModal`, `documentationContent`, `NOTICE.md` i `README.md`; avís explícit que el **NIA és dada personal identificativa** a `ExportSAGA` i a la capçalera de `csvExporter.ts`.
+- **PIN d'exemple:** `DefaultPinWarning` (ambre) a `TeacherLogin` i `TeacherLayout` quan `VITE_TEACHER_PIN` no està definit (`src/teacher/utils/pinConfig.ts`).
+- **URLs segures:** `src/shared/utils/urlSafety.ts` (`isSafeHttpUrl`) filtra els enllaços de `DocumentationModal` i `LegalFramework`.
+- **`NOTICE.md`:** Reglament (UE) **2026/1744** amb calendari (art. 4 i 5: 2/02/2025 + nova redacció de l'art. 4: 27/07/2026; art. 50: 2/08/2026; art. 5(1)(ba)–(bb) i fi de la pròrroga de l'art. 111(4): 2/12/2026; Annex III: 2/12/2027; Annex I: 2/08/2028); separació **art. 13 TRLPI** (exclusió de normes) vs **art. 32 TRLPI** (cita i il·lustració docent); cita completa de les *Orientacions IA 2026* (setembre 2026, CC BY 4.0); Pànic i pseudonimització descrits; Service Worker i `_headers` documentats.
+- **Contrast:** `text-[10px]`/`text-[11px]` fora dels fitxers tocats; `text-slate-500` sobre fons clar passat a `text-slate-600`.
+- **Versió 1.0.3** a `package.json`, `package-lock.json`, `.env` i `.env.example`.
+
+#### Verificació
+- `npx tsc -b` 0 · `npm run lint` 0 errors (19 avisos) · `npm test` **18 fitxers / 208 tests** · `npm run build` OK (`dist/` 1,80 MB, `dist/sw.js` regenerat: 13 fitxers precachejats, 1.834 kB; `'/'`, 0 `'/index.html'` i 0 `'/_headers'`).
+
+---
+
 ## Sprint 5.1 — Radiografia dental realista (`XRayEngine`) + proporcions del pacient 3D — 2026-12-27
 
 **Causa arrel del «gris pla» (Fase D amb APTE 92 %):**

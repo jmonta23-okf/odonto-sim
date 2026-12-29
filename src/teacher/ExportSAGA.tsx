@@ -58,6 +58,16 @@ export const ExportSAGA: React.FC = () => {
   return (
     <div className="space-y-6">
       <DataSensitivityWarning />
+      <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-start gap-3">
+        <AlertCircle className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
+        <p className="text-sm text-amber-900 leading-relaxed">
+          <strong>El NIA és una dada personal identificativa.</strong> La columna <code className="rounded bg-amber-100 px-1">NIA</code>{' '}
+          (Número d&apos;Identificació de l&apos;Alumne), juntament amb els cognoms i el nom, identifiquen l&apos;alumnat:
+          aquest CSV s&apos;ha de quedar als canals del centre i <strong>no s&apos;ha de pujar a cap IA externa</strong> ni
+          compartir fora del centre (RGPD). Els JSON de l&apos;alumnat sí que surten pseudonimitzats
+          (codi o àlies, mai el nom).
+        </p>
+      </div>
       <div>
         <h1 className="text-3xl font-bold text-slate-800 mb-2">Exportar notes a SAGA/Esfera</h1>
         <p className="text-slate-600">
@@ -249,10 +259,10 @@ const StatBox: React.FC<{ label: string; value: number | string; suffix?: string
   suffix,
 }) => (
   <div className="bg-white rounded-xl border border-slate-200 p-4">
-    <div className="text-xs text-slate-500 mb-1">{label}</div>
+    <div className="text-xs text-slate-600 mb-1">{label}</div>
     <div className="text-2xl font-bold text-slate-800">
       {value}
-      {suffix && <span className="text-sm text-slate-500 ml-1">{suffix}</span>}
+      {suffix && <span className="text-sm text-slate-600 ml-1">{suffix}</span>}
     </div>
   </div>
 );

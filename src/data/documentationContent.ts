@@ -204,7 +204,7 @@ export const docSections: DocSection[] = [
         heading: '4. Informe i exportació',
         bullets: [
           'Revisa els errors detectats (elongació, escurçament, superposició, tall de con, subexposició, sobreexposició) i la nota global.',
-          'Deixa activat «Exportar anonimitzat (només codi d\'alumne)»: el JSON no portarà el teu nom.',
+          'Deixa activat «Exportar pseudonimitzat (només codi d\'alumne)»: el JSON no portarà el teu nom.',
           'Opcionalment, escriu una reflexió de procés (màx. 1.000 caràcters): no hi posis dades personals.',
           'Descarrega el JSON i entrega\'l al docent. La sessió queda desada al teu progrés local (insígnies i estadístiques al Dashboard).',
         ],
@@ -221,7 +221,8 @@ export const docSections: DocSection[] = [
         heading: '6. Privadesa',
         bullets: [
           'Totes les dades són al navegador i no s\'envien enlloc (zero telemetria).',
-          'En ordinadors compartits, al final de la sessió, fes servir «Pànic RGPD · Esborrar totes les dades locals».',
+          'El teu codi d\'alumne ha de ser curt i alfanumèric (p. ex. HBD01): no s\'accepten DNI, NIE, telèfons ni noms amb punts o espais.',
+          'En ordinadors compartits, al final de la sessió, fes servir «Pànic RGPD · Esborrar les dades d\'aquest alumne»: esborra només les teves files i les teves exportacions, sense tocar el Taulell Docent ni els altres alumnes.',
         ],
       },
     ],
@@ -235,6 +236,7 @@ export const docSections: DocSection[] = [
         heading: 'Accés al Taulell Docent',
         paragraphs: [
           'Ruta /teacher a la mateixa PWA. S\'hi entra amb el selector de rol (docent, admin o higiene) i el PIN definit a VITE_TEACHER_PIN (per defecte 1234). És un bloqueig pedagògic d\'UX al navegador (client-side), no seguretat de servidor: la sessió viu a sessionStorage i es tanca en tancar la pestanya.',
+          'Si VITE_TEACHER_PIN no està definit, l\'app fa servir 1234 i ho avisa en ambre a la pantalla d\'accés i al Taulell Docent.',
         ],
       },
       {
@@ -264,13 +266,17 @@ export const docSections: DocSection[] = [
           'Importa el CSV del SAGA (NIA; «COGNOMS, NOM»; DNI/NIE) al Taulell. El document es valida en memòria i s\'ofusca (****1234): mai no es desa el DNI/NIE en text pla.',
           'L\'exportació de notes al SAGA/Esfera es fa pel NIA, en CSV de 13 columnes, separador «;», decimals amb coma i BOM UTF-8.',
           'Prohibició expressa: no pugeu CSV del SAGA ni JSON identificables d\'alumnes a eines d\'IA externes; processeu-los sempre localment.',
-          'L\'alumnat exporta el JSON anonimitzat per defecte (codi d\'alumne i «Pacient simulat»); la reflexió de procés es mostra a la fitxa de l\'alumne.',
+          'El NIA (Número d\'Identificació de l\'Alumne) és una dada personal identificativa: el CSV del SAGA s\'ha de quedar als canals del centre.',
+          'L\'alumnat exporta el JSON pseudonimitzat per defecte (codi o àlies i «Pacient simulat»); la reflexió de procés es mostra a la fitxa de l\'alumne.',
+          'El CSV es protegeix contra fórmules (=, +, -, @) amb csvCell() i respecta les cometes i els «;» dins les cometes (RFC-4180).',
         ],
       },
       {
         heading: 'Privadesa i esborrat',
         bullets: [
-          'El botó «Pànic RGPD · Esborrar totes les dades locals» (configuració docent o peu del Dashboard) esborra de debò les bases IndexedDB de l\'app, localStorage, sessionStorage i les cachés del navegador.',
+          'Pànic RGPD de l\'alumne (peu del Dashboard): esborra només les files d\'aquest alumne a analytics/progress, el seu codi/àlies i les seves exportacions locals. No toca el Taulell Docent ni les dades d\'altres alumnes.',
+          'Pànic RGPD global (Configuració docent, protegit pel PIN): esborra les bases IndexedDB de l\'app (inclosa OdontoSimTeacherDB), localStorage, sessionStorage i les cachés de dades d\'usuari.',
+          'Tots dos preserven la caché app-shell del Service Worker (odonto-sim-*): l\'aplicació continua funcionant 100 % offline després del pànic.',
           'L\'informe de mètriques surt del navegador; no hi ha cap servidor ni cap telemetria.',
         ],
       },
