@@ -211,3 +211,12 @@ Només `PatientAvatar3D` (més alçada del reposacaps i `HEAD_CENTER`/`ORAL_TARG
 
 #### Verificació
 - `npm install` OK · diagnòstic reportat (sense arreglar encara).
+
+
+---
+
+## v1.0.4 — Unificació de la llicència de continguts a CC BY-SA 4.0 — 2026-12-30
+
+- **Canvi històric de llicència:** els continguts educatius i documentals passen de **CC BY-NC-SA 4.0** (Reconeixement-NoComercial-CompartirIgual) a **CC BY-SA 4.0** (Reconeixement-CompartirIgual), per unificar-los amb la resta de simuladors i el portal, tots sota cultura lliure compatible amb GPL-3.0. El codi continua sota GPL-3.0-or-later.
+- **Fitxers actualitzats:** `LICENSE-CONTENT.md` (text legal complet CC BY-SA 4.0, sense clàusula NoComercial i enllaços `by-sa`), `package.json` (metadades `licenses` i versió 1.0.4), `package-lock.json`, `README.md`, `NOTICE.md`, `AGENTS.md`, `IMPLEMENTATION_SUMMARY.md`, `GUIA_MONICA.html`, `docs/PRD.md`, `docs/MANUAL_DOCENT.md`, `docs/GUIA_RAPIDA_DOCENT.md`, `src/data/documentationContent.ts` i capçaleres/peus de components de crèdits.
+- **Verificació:** una cerca de la llicència anterior a tot el repositori només troba aquesta menció històrica.

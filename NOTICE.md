@@ -1,9 +1,9 @@
-# NOTICE · ODONTO-SIM v1.0.3
+# NOTICE · ODONTO-SIM v1.0.4
 
 **Projecte:** ODONTO-SIM · Simulador de Radiodiagnòstic Dental
 **Autoria:** Josep Montañà Piqué
 **Any:** 2026
-**Llicència:** GNU GPL-3.0-or-later (programari, `LICENSE`) · CC BY-NC-SA 4.0 (continguts, `LICENSE-CONTENT.md`)
+**Llicència:** GNU GPL-3.0-or-later (programari, `LICENSE`) · CC BY-SA 4.0 (continguts, `LICENSE-CONTENT.md`)
 
 Aquest document declara **com s'ha fet el projecte**, **què fa i què no fa el programari** i **quins drets i deures** té qui el fa servir.
 
@@ -84,7 +84,7 @@ ODONTO-SIM no és un «sistema d'IA» (no n'hi ha cap en execució), però sí q
 - **Art. 13 TRLPI — exclusió de protecció:** les disposicions legals i reglamentàries i els seus actes d'aplicació (reials decrets, ordres, resolucions i instruccions oficials, com les guies del CSN) **no són objecte de propietat intel·lectual**; es poden reproduir i citar lliurement. És el cas del text normatiu que es mostra a la Fase Pre-Clínica (RD 1085/2009, RD 601/2019, RD 1029/2022, RD 1976/1999, RD 769/2014, EDU/71/2022, GS 5.11 i IS-17).
 - **Art. 32 TRLPI — dret de cita i il·lustració docent:** la resta d'obres divulgades que se citen (guies, manuals, informes i altres publicacions com l'ICRP 103) es fan servir amb **finalitat docent i il·lustrativa**, amb cita de l'autoria i de la font original i enllaç quan n'hi ha, d'acord amb l'**article 32 del Reial Decret Legislatiu 1/1996, de 12 d'abril (Text Refós de la Llei de Propietat Intel·lectual)**.
 - El **codi** és programari lliure sota **GNU GPL-3.0-or-later** (`LICENSE`, text íntegre oficial).
-- Els **continguts educatius** (textos, escenaris, documentació) són **CC BY-NC-SA 4.0** (`LICENSE-CONTENT.md`).
+- Els **continguts educatius** (textos, escenaris, documentació) són **CC BY-SA 4.0** (`LICENSE-CONTENT.md`).
 - Les dades dels pacients, les radiografies digitals i els registres de pràctiques són **100 % simulats**: no corresponen a cap persona ni a cap exploració real.
 - La marca i el nom d'ODONTO-SIM pertanyen al seu autor. Els noms de tercers (React, Vite, Three.js, Dexie, Zustand, i18next, Lucide…) pertanyen als seus respectius titulars i es fan servir amb les seves llicències.
 
@@ -126,4 +126,4 @@ L'interfície s'ha dissenyat amb **criteris d'accessibilitat** (contrasts, etiqu
 
 ---
 
-*ODONTO-SIM v1.0.3 · Josep Montañà Piqué · 2026 · GPL-3.0-or-later (codi) i CC BY-NC-SA 4.0 (continguts) · Entorn 100 % simulat, sense radiació real.*
+*ODONTO-SIM v1.0.4 · Josep Montañà Piqué · 2026 · GPL-3.0-or-later (codi) i CC BY-SA 4.0 (continguts) · Entorn 100 % simulat, sense radiació real.*

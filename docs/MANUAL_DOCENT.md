@@ -743,7 +743,7 @@ Assegura't que el SAGA està configurat per llegir:
 ### 📎 Annex C — Contacte i suport
 
 - **Autor:** Josep Montañà Piqué
-- **Llicència:** GPL-3.0 (programari) / CC BY-NC-SA 4.0 (continguts)
+- **Llicència:** GPL-3.0 (programari) / CC BY-SA 4.0 (continguts)
 - **Repositori:** Carpeta local `SIMULADOR RADIODIAGNÒSTIC`
 - **PRD complet:** [`docs/PRD.md`](./PRD.md)
 - **Guia ràpida:** [`GUIA_RAPIDA_DOCENT.md`](./GUIA_RAPIDA_DOCENT.md)
@@ -756,7 +756,7 @@ Assegura't que el SAGA està configurat per llegir:
 **Data:** Juny de 2026
 **Versió:** 2.0.0
 
-Tota la documentació i casos clínics d'aquest simulador es distribueixen sota llicència **Creative Commons Reconeixement-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**. Podeu copiar-lo, adaptar-lo i redistribuir-lo sempre que:
+Tota la documentació i casos clínics d'aquest simulador es distribueixen sota llicència **Creative Commons Reconeixement-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)**. Podeu copiar-lo, adaptar-lo i redistribuir-lo sempre que:
 
 - Reconeixeu l'autoria.
 - No en feu ús comercial.
@@ -786,5 +786,5 @@ El programari **ODONTO-SIM** es distribueix sota llicència **GNU General Public
 
 ---
 
-*© 2026 Josep Montañà Piqué · Llicència CC BY-NC-SA 4.0 per a aquest document.*
+*© 2026 Josep Montañà Piqué · Llicència CC BY-SA 4.0 per a aquest document.*
 *Ús educatiu permès amb reconeixement de l'autoria.*

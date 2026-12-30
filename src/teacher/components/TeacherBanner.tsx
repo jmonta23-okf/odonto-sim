@@ -32,7 +32,7 @@ export const TeacherBanner: React.FC = () => {
             © 2026 Josep Montañà Piqué
           </span>
           <span className="opacity-40">·</span>
-          <span>GPL-3.0 / CC BY-NC-SA 4.0</span>
+          <span>GPL-3.0 / CC BY-SA 4.0</span>
         </div>
       </div>
     </div>

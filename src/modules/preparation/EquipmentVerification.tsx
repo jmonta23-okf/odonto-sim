@@ -2,7 +2,7 @@
  * RA1 - Verifica el funcionament de l'equip dental
  * Criteris d'avaluació: 1.1 a 1.8
  * MP 0732 - Exploració de la cavitat oral
- * © 2026 Josep Montañà Piqué - CC BY-NC-SA 4.0
+ * © 2026 Josep Montañà Piqué - CC BY-SA 4.0
  */
 import { useState } from 'react';
 import { CheckCircle2, Circle, AlertTriangle, Wrench, Info } from 'lucide-react';

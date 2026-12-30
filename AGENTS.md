@@ -11,7 +11,7 @@
 **ODONTO-SIM** — Simulador de radiodiagnòstic dental per a l'alumnat del **CFGS d'Higiene Bucodental** (Mòdul 0732 · *Exploració de la cavitat oral*, RA5 i RA6; Títol RD 769/2014). **PWA web** desplegable a Cloudflare Pages, 100 % client-side, offline real.
 
 - **Idioma principal:** català normatiu (idioma complet, 92 claus); `es` i `en` amb paritat de claus però parcials (traducció integral a la `v1.1`).
-- **Llicència:** GNU GPL-3.0-or-later (codi, `LICENSE` íntegra oficial) + CC BY-NC-SA 4.0 (continguts, `LICENSE-CONTENT.md`). Declaracions a `NOTICE.md`.
+- **Llicència:** GNU GPL-3.0-or-later (codi, `LICENSE` íntegra oficial) + CC BY-SA 4.0 (continguts, `LICENSE-CONTENT.md`). Declaracions a `NOTICE.md`.
 - **Entorn:** sense backend. IndexedDB amb Dexie (`OdontoSimDB` per a l'alumne, `OdontoSimTeacherDB` per al docent).
 - **Repositori:** `jmonta23-okf/odonto-sim` · branca `main` · CI a `.github/workflows/ci.yml`.
 - **Entorn Node Linux:** vegeu el peu d'aquest document (rutes del contenidor).

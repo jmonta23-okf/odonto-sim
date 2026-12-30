@@ -6,7 +6,7 @@
  * - RA6 (0732) - Criteri 6.1 (Identifica els efectes biològics)
  * 
  * © ODONTO-SIM v1.0 - Josep Montañà Piqué
- * Llicència: GPL-3.0 (codi) / CC BY-NC-SA 4.0 (continguts)
+ * Llicència: GPL-3.0 (codi) / CC BY-SA 4.0 (continguts)
  */
 
 import { useState } from 'react';

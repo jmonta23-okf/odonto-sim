@@ -1,7 +1,7 @@
 /**
  * Fase de Preparació del Gabinet i Atenció al Pacient
  * Integra els RA1, RA2, RA3 i RA7 del MP 0732
- * © 2026 Josep Montañà Piqué - CC BY-NC-SA 4.0
+ * © 2026 Josep Montañà Piqué - CC BY-SA 4.0
  */
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';

@@ -8,7 +8,7 @@
  * - OG (v): Drets i obligacions com a agent actiu
  *
  * © ODONTO-SIM v1.0 - Josep Montañà Piqué
- * Llicència: GPL-3.0 (codi) / CC BY-NC-SA 4.0 (continguts)
+ * Llicència: GPL-3.0 (codi) / CC BY-SA 4.0 (continguts)
  */
 
 import { useState } from 'react';

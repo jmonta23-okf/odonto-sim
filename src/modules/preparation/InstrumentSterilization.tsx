@@ -2,7 +2,7 @@
  * RA2 - Prepara l'instrumental i el material del gabinet bucodental
  * Criteris d'avaluació: 2.1 a 2.9
  * MP 0732 - Exploració de la cavitat oral
- * © 2026 Josep Montañà Piqué - CC BY-NC-SA 4.0
+ * © 2026 Josep Montañà Piqué - CC BY-SA 4.0
  */
 import { useState } from 'react';
 import { CheckCircle2, Circle, AlertTriangle, Sparkles, ChevronRight } from 'lucide-react';

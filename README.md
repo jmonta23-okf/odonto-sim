@@ -1,4 +1,4 @@
-# ODONTO-SIM v1.0.3 · Simulador de Radiodiagnòstic Dental
+# ODONTO-SIM v1.0.4 · Simulador de Radiodiagnòstic Dental
 
 > **PWA web** per a l'alumnat del **CFGS d'Higiene Bucodental** (Mòdul professional 0732 · *Exploració de la cavitat oral*): simulació de la presa radiogràfica dental amb física simplificada (Beer-Lambert), avaluació competencial (RA5 i RA6), Taulell Docent per a l'exportació al SAGA i privacitat per disseny.
 
@@ -8,7 +8,7 @@
 - **Incidències:** https://github.com/jmonta23-okf/odonto-sim/issues
 - **Preguntes i debat:** https://github.com/jmonta23-okf/odonto-sim/discussions
 - **Autoria:** Josep Montañà Piqué (2026)
-- **Llicència:** codi **GNU GPL-3.0-or-later** (`LICENSE`) · continguts **CC BY-NC-SA 4.0** (`LICENSE-CONTENT.md`)
+- **Llicència:** codi **GNU GPL-3.0-or-later** (`LICENSE`) · continguts **CC BY-SA 4.0** (`LICENSE-CONTENT.md`)
 - **Declaració d'ús de la IA, privadesa i RGPD:** vegeu [`NOTICE.md`](./NOTICE.md)
 - **Especificació de referència:** [`docs/PRD.md`](./docs/PRD.md)
 
@@ -98,7 +98,7 @@ Vegeu `.env.example` (el `.env` real no es versiona):
 | `VITE_DEFAULT_LANGUAGE` | `ca` | Idioma inicial (català = idioma complet). |
 | `VITE_DEFAULT_SIMULATION_MODE` | `tutorial` | Mode inicial (`tutorial` / `exam` / `free`). |
 | `VITE_DB_NAME` | `OdontoSimDB` | Nom de la base IndexedDB local. |
-| `VITE_APP_VERSION` | `1.0.3` | Versió mostrada a la UI. |
+| `VITE_APP_VERSION` | `1.0.4` | Versió mostrada a la UI. |
 | `VITE_DEV_ANALYTICS` | `false` | Instruments de desenvolupament. |
 | `VITE_TEACHER_PIN` | `1234` | PIN d'accés al Taulell Docent (**bloqueig d'UX client-side**, no seguretat). |
 
@@ -153,7 +153,7 @@ ODONTO-SIM/
 ├── AGENTS.md                  # handoff per a agents d'IA (arquitectura, DoD, flux de branques)
 ├── NOTICE.md                  # IA (art. 50 RIA), privadesa, llicències, canals públics
 ├── LICENSE                    # GPL-3.0 íntegra (text oficial)
-├── LICENSE-CONTENT.md         # CC BY-NC-SA 4.0 (continguts)
+├── LICENSE-CONTENT.md         # CC BY-SA 4.0 (continguts)
 └── .github/workflows/ci.yml   # tsc · lint · test · build (Node 22)
 ```
 
@@ -198,4 +198,4 @@ ODONTO-SIM/
 
 ---
 
-*ODONTO-SIM v1.0.0 · Josep Montañà Piqué · 2026 · GPL-3.0-or-later (codi) i CC BY-NC-SA 4.0 (continguts) · Entorn 100 % simulat, sense radiació real.*
+*ODONTO-SIM v1.0.0 · Josep Montañà Piqué · 2026 · GPL-3.0-or-later (codi) i CC BY-SA 4.0 (continguts) · Entorn 100 % simulat, sense radiació real.*

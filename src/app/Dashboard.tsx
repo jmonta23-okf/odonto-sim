@@ -563,7 +563,7 @@ export const Dashboard: React.FC = () => {
             <div className="flex items-center gap-3">
               <span>© 2026 Josep Montañà Piqué</span>
               <span className="opacity-50">·</span>
-              <span>GPL-3.0 / CC BY-NC-SA 4.0</span>
+              <span>GPL-3.0 / CC BY-SA 4.0</span>
             </div>
             <div className="flex items-center gap-3">
               <span>CFGS Higiene Bucodental · Mòdul 0732</span>

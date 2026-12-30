@@ -207,7 +207,7 @@ Quan el mode està actiu, apareix un petit botó **🛠️ DEV** a la cantonada 
 - 📘 **Manual docent complet:** [`MANUAL_DOCENT.md`](./MANUAL_DOCENT.md)
 - 📗 **PRD (especificació del producte):** [`./PRD.md`](./PRD.md)
 - 📜 **Llicència programari:** [`../LICENSE`](../LICENSE) (GPL-3.0)
-- 📜 **Llicència continguts:** [`../LICENSE-CONTENT.md`](../LICENSE-CONTENT.md) (CC BY-NC-SA 4.0)
+- 📜 **Llicència continguts:** [`../LICENSE-CONTENT.md`](../LICENSE-CONTENT.md) (CC BY-SA 4.0)
 
 ---
 
@@ -225,7 +225,7 @@ Per a dubtes, incidències o suggeriments:
 **Data:** Juny de 2026
 **Versió:** 2.0.0
 
-Aquest document es distribueix sota llicència **CC BY-NC-SA 4.0**. Podeu copiar-lo, adaptar-lo i redistribuir-lo sempre que reconegueu l'autoria, no en feu ús comercial i compartiu les obres derivades amb la mateixa llicència.
+Aquest document es distribueix sota llicència **CC BY-SA 4.0**. Podeu copiar-lo, adaptar-lo i redistribuir-lo sempre que reconegueu l'autoria i compartiu les obres derivades amb la mateixa llicència.
 
 ---
 

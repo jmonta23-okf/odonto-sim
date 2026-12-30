@@ -2,7 +2,7 @@
  * RA3 - Identifica actituds i estats emocionals en pacients
  * Criteris d'avaluació: 3.1 a 3.8
  * MP 0732 - Exploració de la cavitat oral
- * © 2026 Josep Montañà Piqué - CC BY-NC-SA 4.0
+ * © 2026 Josep Montañà Piqué - CC BY-SA 4.0
  */
 import { useState } from 'react';
 import { Heart, AlertCircle, CheckCircle2, Users, MessageCircle } from 'lucide-react';

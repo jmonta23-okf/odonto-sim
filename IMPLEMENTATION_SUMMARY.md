@@ -95,7 +95,7 @@ Simulador 3D immersiu per al CFGS d'Higiene Bucodental (Mòdul 0732) amb integra
 - ✅ **Manual Docent** (`docs/MANUAL_DOCENT.md` - v2.0.0)
 - ✅ **Guia Ràpida Docent** (`docs/GUIA_RAPIDA_DOCENT.md` - v2.0.0)
 - ✅ **README.md** actualitzat amb totes les funcionalitats
-- ✅ **Llicències**: GPL-3.0 (programari) + CC BY-NC-SA 4.0 (continguts)
+- ✅ **Llicències**: GPL-3.0 (programari) + CC BY-SA 4.0 (continguts)
 - ✅ **Crèdits i llicència** accessibles des de la UI (modal)
 
 ---
@@ -107,7 +107,7 @@ Simulador 3D immersiu per al CFGS d'Higiene Bucodental (Mòdul 0732) amb integra
 ├── 📄 README.md
 ├── 📄 IMPLEMENTATION_SUMMARY.md (aquest fitxer)
 ├── 📄 LICENSE (GPL-3.0)
-├── 📄 LICENSE-CONTENT.md (CC BY-NC-SA 4.0)
+├── 📄 LICENSE-CONTENT.md (CC BY-SA 4.0)
 ├── 📄 .env (VITE_DEV_MODE=true)
 ├── 📄 package.json
 ├── 📄 vite.config.ts
@@ -264,7 +264,7 @@ L'aplicació s'obrirà a `http://localhost:5174` (o el següent port disponible)
 ## 🎓 Llicència
 
 - **Programari**: GPL-3.0-or-later
-- **Continguts**: CC BY-NC-SA 4.0
+- **Continguts**: CC BY-SA 4.0
 - **Autor**: Josep Montañà Piqué (2026)
 
 ---
@@ -277,7 +277,7 @@ L'aplicació s'obrirà a `http://localhost:5174` (o el següent port disponible)
 | **Manual Docent** | `docs/MANUAL_DOCENT.md` | 2.0.0 |
 | **Guia Ràpida Docent** | `docs/GUIA_RAPIDA_DOCENT.md` | 2.0.0 |
 | **Llicència Programari** | `LICENSE` | GPL-3.0 |
-| **Llicència Continguts** | `LICENSE-CONTENT.md` | CC BY-NC-SA 4.0 |
+| **Llicència Continguts** | `LICENSE-CONTENT.md` | CC BY-SA 4.0 |
 
 ---
 
@@ -309,7 +309,7 @@ L'aplicació s'obrirà a `http://localhost:5174` (o el següent port disponible)
 **Data:** Juny de 2026
 **Versió:** 2.0.0
 
-Tota la documentació i casos clínics d'aquest simulador es distribueixen sota llicència **Creative Commons Reconeixement-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**.
+Tota la documentació i casos clínics d'aquest simulador es distribueixen sota llicència **Creative Commons Reconeixement-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)**.
 
 El programari **ODONTO-SIM** es distribueix sota llicència **GNU General Public License v3.0 (GPL-3.0)**.
 

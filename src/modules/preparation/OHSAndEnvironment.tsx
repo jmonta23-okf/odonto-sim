@@ -2,7 +2,7 @@
  * RA7 - Aplica les normes de prevenció de riscos laborals i de protecció ambiental
  * Criteris d'avaluació: 7.1 a 7.7
  * MP 0732 - Exploració de la cavitat oral
- * © 2026 Josep Montañà Piqué - CC BY-NC-SA 4.0
+ * © 2026 Josep Montañà Piqué - CC BY-SA 4.0
  */
 import { useState } from 'react';
 import { Shield, Trash2, AlertTriangle, Activity } from 'lucide-react';

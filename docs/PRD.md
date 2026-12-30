@@ -12,7 +12,7 @@
 | **Estat** | 🟢 Versió 1.0 Estable |
 | **Autor** | Josep Montañà Piqué |
 | **Stakeholders** | Equip docent CFGS Higiene Bucodental, Estudiants, Departament d'Educació |
-| **Llicència** | GPL-3.0 (codi) / CC BY-NC-SA 4.0 (continguts) |
+| **Llicència** | GPL-3.0 (codi) / CC BY-SA 4.0 (continguts) |
 | **Marc Legal** | RD 769/2014 (títol CFGS), RD 601/2019 (justificació i optimització), RD 1085/2009 (instal·lació i utilització d'aparells de raigs X), RD 1029/2022 (protecció contra les radiacions ionitzants) |
 | **ID Projecte** | ODONTO-SIM-1-HBD-2026 |
 
@@ -985,7 +985,7 @@ El simulador prepara per a les activitats formatives de referència següents (A
 - ✅ **Exportació CSV per al SAGA** amb NIA real
 - ✅ **Mode Desenvolupador** per a docents i proves
 - ✅ **Scroll natiu** a totes les pantalles
-- ✅ **Crèdits i llicència** (GPL-3.0 + CC BY-NC-SA 4.0)
+- ✅ **Crèdits i llicència** (GPL-3.0 + CC BY-SA 4.0)
 - ✅ **Avatar 3D millorat** amb anatomia facial detallada
 - ✅ **Con de raigs X mòbil** que respon a les angulacions
 
@@ -1199,7 +1199,7 @@ Per a demostracions en classe i proves:
 
 **Autor del Projecte**: Josep Montañà Piqué  
 **Context**: CFGS Higiene Bucodental - Educació sanitària catalana  
-**Llicència**: GPL-3.0 (programari) / CC BY-NC-SA 4.0 (continguts)
+**Llicència**: GPL-3.0 (programari) / CC BY-SA 4.0 (continguts)
 
 Per a dubtes, suggeriments o col·laboracions:
 - 📧 Consulteu amb l'equip docent del vostre centre
@@ -1214,7 +1214,7 @@ Per a dubtes, suggeriments o col·laboracions:
 **Data**: Juny de 2026
 **Versió**: 2.0.0
 
-Tota la documentació i casos clínics d'aquest simulador es distribueixen sota llicència **Creative Commons Reconeixement-NoComercial-CompartirIgual 4.0 Internacional (CC BY-NC-SA 4.0)**. Podeu copiar-lo, adaptar-lo i redistribuir-lo sempre que:
+Tota la documentació i casos clínics d'aquest simulador es distribueixen sota llicència **Creative Commons Reconeixement-CompartirIgual 4.0 Internacional (CC BY-SA 4.0)**. Podeu copiar-lo, adaptar-lo i redistribuir-lo sempre que:
 
 - Reconeixeu l'autoria.
 - No en feu ús comercial.
