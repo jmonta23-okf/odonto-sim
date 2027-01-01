@@ -11,6 +11,7 @@
  * Connecta amb el motor XRayEngine per generar la imatge procedural.
  */
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSimulationStore } from '@/shared/hooks/useSimulationStore';
 import { PatientType } from '@/types';
 import {
@@ -18,6 +19,7 @@ import {
   Info, Calculator, Shield, Volume2, VolumeX
 } from 'lucide-react';
 import { clinicalAudio } from '@/shared/utils/ClinicalAudio';
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 
 // Valors recomanats segons tipus de pacient
 const RECOMMENDED_VALUES: Record<PatientType, { kV: number; mA: number; timeRange: [number, number] }> = {
@@ -28,6 +30,7 @@ const RECOMMENDED_VALUES: Record<PatientType, { kV: number; mA: number; timeRang
 };
 
 export const ExposurePanel: React.FC = () => {
+  const { t } = useTranslation();
   const {
     exposureSettings,
     patient,
@@ -40,6 +43,7 @@ export const ExposurePanel: React.FC = () => {
   
   const [showCalculator, setShowCalculator] = useState(false);
   const [isAudioMuted, setIsAudioMuted] = useState(false);
+  const [dialogState, setDialogState] = useState<'none' | 'critical' | 'incomplete'>('none');
   
   const isTutorialMode = simulationMode === 'tutorial';
   
@@ -113,33 +117,27 @@ export const ExposurePanel: React.FC = () => {
     clinicalAudio.setMuted(newMuted);
   };
   
+  const executeExposure = async () => {
+    clinicalAudio.startXRayBeep();
+    await fireExposure();
+    clinicalAudio.stopXRayBeep();
+  };
+
   const handleFire = async () => {
     // Validació crítica de radioprotecció
     if (safetyCheck.criticalFail) {
       clinicalAudio.playRadioprotectionAlarm();
-      alert(
-        '⛔ ERROR CRÍTIC DE RADIOPROTECCIÓ\n\n' +
-        'L\'operador NO està a la zona segura.\n' +
-        'No es pot realitzar l\'exposició.\n\n' +
-        'RA6 - Criteri 6.4: Protecció de l\'operador'
-      );
+      setDialogState('critical');
       return;
     }
     
     if (!safetyCheck.checks.apron || !safetyCheck.checks.thyroid) {
-      const proceed = confirm(
-        '⚠️ ADVERTÈNCIA DE RADIOPROTECCIÓ\n\n' +
-        'El pacient no té protecció radiològica completa.\n' +
-        'Vols continuar igualment?\n\n' +
-        '(Es registrarà com a incidència)'
-      );
-      if (!proceed) return;
+      setDialogState('incomplete');
+      return;
     }
     
     // Iniciar seqüència d'exposició
-    clinicalAudio.startXRayBeep();
-    await fireExposure();
-    clinicalAudio.stopXRayBeep();
+    await executeExposure();
   };
   
   const handleBack = () => {
@@ -160,7 +158,7 @@ export const ExposurePanel: React.FC = () => {
           <div>
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
               <Zap className="w-4 h-4 text-clinical-blue" />
-              Paràmetres d'Exposició
+              {t('exposure.title')}
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
               {patient ? `Pacient ${patient.type} - ${patient.age} anys` : 'Consola de control'}
@@ -245,10 +243,11 @@ export const ExposurePanel: React.FC = () => {
               step="1"
               value={exposureSettings.kV}
               onChange={handleKVChange}
-              className="w-full h-2 bg-slate-600 rounded-full appearance-none cursor-pointer accent-clinical-blue"
+              aria-label="Tensió del tub en quilovolts (kV)"
+              className="w-full h-2 bg-slate-600 rounded-full appearance-none cursor-pointer accent-[#2E5F7A]"
             />
             
-            <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+            <div className="flex justify-between text-[10px] text-slate-500 mt-1 tabular-nums">
               <span>60</span>
               <span>70</span>
               <span>80</span>
@@ -256,8 +255,8 @@ export const ExposurePanel: React.FC = () => {
             </div>
             
             {isTutorialMode && (
-              <p className="text-[10px] text-slate-500 mt-2">
-                💡 kV controla el contrast: valors alts = menys contrast, més penetració
+              <p className="text-[11px] text-slate-400 mt-2">
+                kV controla el contrast: valors alts = menys contrast, més penetració.
               </p>
             )}
           </div>
@@ -292,10 +291,11 @@ export const ExposurePanel: React.FC = () => {
               step="1"
               value={exposureSettings.mA}
               onChange={handleMAChange}
-              className="w-full h-2 bg-slate-600 rounded-full appearance-none cursor-pointer accent-clinical-blue"
+              aria-label="Intensitat del tub en mil·liamperes (mA)"
+              className="w-full h-2 bg-slate-600 rounded-full appearance-none cursor-pointer accent-[#2E5F7A]"
             />
             
-            <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+            <div className="flex justify-between text-[10px] text-slate-500 mt-1 tabular-nums">
               <span>4</span>
               <span>6</span>
               <span>8</span>
@@ -303,8 +303,8 @@ export const ExposurePanel: React.FC = () => {
             </div>
             
             {isTutorialMode && (
-              <p className="text-[10px] text-slate-500 mt-2">
-                💡 mA controla la quantitat de raigs X (densitat de la imatge)
+              <p className="text-[11px] text-slate-400 mt-2">
+                mA controla la quantitat de raigs X (densitat de la imatge).
               </p>
             )}
           </div>
@@ -339,10 +339,11 @@ export const ExposurePanel: React.FC = () => {
               step="0.02"
               value={exposureSettings.time}
               onChange={handleTimeChange}
-              className="w-full h-2 bg-slate-600 rounded-full appearance-none cursor-pointer accent-clinical-blue"
+              aria-label="Temps d'exposició en segons"
+              className="w-full h-2 bg-slate-600 rounded-full appearance-none cursor-pointer accent-[#2E5F7A]"
             />
             
-            <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+            <div className="flex justify-between text-[10px] text-slate-500 mt-1 tabular-nums">
               <span>0.08s</span>
               <span>0.5s</span>
               <span>1.0s</span>
@@ -350,8 +351,8 @@ export const ExposurePanel: React.FC = () => {
             </div>
             
             {isTutorialMode && (
-              <p className="text-[10px] text-slate-500 mt-2">
-                💡 Temps + mA = mAs (quantitat total de radiació)
+              <p className="text-[11px] text-slate-400 mt-2">
+                Temps × mA = mAs (quantitat total de radiació).
               </p>
             )}
           </div>
@@ -394,24 +395,25 @@ export const ExposurePanel: React.FC = () => {
               
               {/* Advertències */}
               {calculatedValues.isUnderexposed && (
-                <div className="p-2 bg-blue-500/10 border border-blue-500/30 rounded text-blue-400 flex items-start gap-1">
-                  <Info className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                  <span>🌑 Risc de subexposició - Imatge fosca</span>
+                <div className="p-2 bg-blue-500/10 border border-blue-500/30 rounded text-blue-300 flex items-start gap-1.5">
+                  <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                  <span>Risc de subexposició: la imatge pot sortir massa fosca.</span>
                 </div>
               )}
               {calculatedValues.isOverexposed && (
-                <div className="p-2 bg-red-500/10 border border-red-500/30 rounded text-red-400 flex items-start gap-1">
-                  <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" />
-                  <span>☀️ Risc de sobreexposició - Pèrdua de contrast</span>
+                <div className="p-2 bg-red-500/10 border border-red-500/30 rounded text-red-300 flex items-start gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" aria-hidden="true" />
+                  <span>Risc de sobreexposició: pèrdua de contrast diagnòstic.</span>
                 </div>
               )}
               
               {isTutorialMode && (
                 <button
+                  type="button"
                   onClick={handleAutoOptimize}
-                  className="w-full py-1.5 px-2 bg-clinical-blue/20 hover:bg-clinical-blue/30 text-clinical-blue text-xs rounded transition-colors"
+                  className="w-full py-1.5 px-2 bg-[#2E5F7A]/25 hover:bg-[#2E5F7A]/40 text-sky-300 text-xs font-medium rounded border border-[#2E5F7A]/50 transition-colors cursor-pointer"
                 >
-                  ✨ Aplicar valors recomanats
+                  Aplicar valors recomanats
                 </button>
               )}
             </div>
@@ -453,18 +455,46 @@ export const ExposurePanel: React.FC = () => {
         </button>
         
         <button
+          type="button"
           onClick={handleFire}
-          disabled={safetyCheck.criticalFail}
-          className={`w-full py-4 px-4 rounded-lg font-bold text-base transition-all flex items-center justify-center gap-3 ${
+          aria-disabled={safetyCheck.criticalFail}
+          className={`w-full py-4 px-4 rounded-lg font-bold text-base transition-all flex items-center justify-center gap-3 cursor-pointer ${
             safetyCheck.criticalFail
-              ? 'bg-slate-700 text-slate-500 cursor-not-allowed'
-              : 'bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30 active:scale-95'
+              ? 'bg-slate-700 text-slate-300 hover:bg-slate-600'
+              : 'bg-[#DC2626] hover:bg-[#B91C1C] text-white active:scale-[0.99]'
           }`}
         >
-          <Zap className="w-5 h-5" />
-          {safetyCheck.criticalFail ? 'BLOQUEJAT - Zona Segura' : 'DISPARAR RAIGS X'}
+          <Zap className="w-5 h-5" aria-hidden="true" />
+          {safetyCheck.criticalFail ? 'BLOQUEJAT — Zona Segura' : 'DISPARAR RAIGS X'}
         </button>
       </div>
+
+      <ConfirmDialog
+        open={dialogState === 'critical'}
+        title="Error crític de radioprotecció"
+        message="L'operador NO està a la zona segura. No es pot realitzar l'exposició."
+        detail="RA6 - Criteri 6.4 / 6.5: Cal situar-se darrere la mampara plomada abans d'emetre radiació."
+        tone="danger"
+        hideCancel
+        confirmLabel="Entès"
+        onConfirm={() => setDialogState('none')}
+        onCancel={() => setDialogState('none')}
+      />
+
+      <ConfirmDialog
+        open={dialogState === 'incomplete'}
+        title="Advertència de radioprotecció"
+        message="El pacient no té la protecció radiològica completa (armilla de plom o collar tiroidal). Vols continuar amb l'exposició igualment?"
+        detail="Si continues, la manca de protecció quedarà registrada com a incidència a l'avaluació final."
+        tone="warning"
+        confirmLabel="Continuar i disparar"
+        cancelLabel="Cancel·lar"
+        onConfirm={() => {
+          setDialogState('none');
+          void executeExposure();
+        }}
+        onCancel={() => setDialogState('none')}
+      />
     </div>
   );
 };

@@ -220,3 +220,35 @@ Només `PatientAvatar3D` (més alçada del reposacaps i `HEAD_CENTER`/`ORAL_TARG
 - **Canvi històric de llicència:** els continguts educatius i documentals passen de **CC BY-NC-SA 4.0** (Reconeixement-NoComercial-CompartirIgual) a **CC BY-SA 4.0** (Reconeixement-CompartirIgual), per unificar-los amb la resta de simuladors i el portal, tots sota cultura lliure compatible amb GPL-3.0. El codi continua sota GPL-3.0-or-later.
 - **Fitxers actualitzats:** `LICENSE-CONTENT.md` (text legal complet CC BY-SA 4.0, sense clàusula NoComercial i enllaços `by-sa`), `package.json` (metadades `licenses` i versió 1.0.4), `package-lock.json`, `README.md`, `NOTICE.md`, `AGENTS.md`, `IMPLEMENTATION_SUMMARY.md`, `GUIA_MONICA.html`, `docs/PRD.md`, `docs/MANUAL_DOCENT.md`, `docs/GUIA_RAPIDA_DOCENT.md`, `src/data/documentationContent.ts` i capçaleres/peus de components de crèdits.
 - **Verificació:** una cerca de la llicència anterior a tot el repositori només troba aquesta menció històrica.
+
+---
+
+## Fase 1 de la fusió AI Studio — FMX 18 plaques, odontograma FDI, visor pro, PDF client i errorTrends (`feat/ai-studio-v2`, `3ab134c`) — 2027-01-01
+
+- **Branca:** `feat/ai-studio-v2` des de `604fa08` (`main` / v1.0.4 intactes). Primera mesura de seguretat: `/vault/ODONTO-SIM-AISTUDIO/` afegit al `.gitignore` de `/opt/data` (no estava trackejat, però sí exposat com a *untracked*).
+- **Motor radiogràfic (superset):** `RadiographSynthesizer.ts` (1211 l.: esmalt/dentina/polpa, os trabecular, PDL, implants, endodòncies, blur de moviment, `diagnosticZones`), `ImageRenderer.ts` (+LUT de diagnòstic, `computeAutoWindow`, `computeHistogramStats`, `getReceptorDimensionsMm`), `XRayEngine.ts` (`patientComfort`, error `Motion`). **Calibratge:** `A_MAX` 15,8 → **11,0** perquè l'esmalt superi el llindar 195 de l'histograma i es mantinguin els 3 tests de contrast de `XRayEngine.test.ts` (21/21 en verd).
+- **Visor i avaluació:** `diagnosticUtils.ts`, `ComparisonView.tsx`, `HistogramPanel.tsx`, `SelfEvaluationCard.tsx` (nous) i `ImageViewer.tsx` (539 → 1617 l.).
+- **FMX i odontograma:** `fmxConfig.ts` (18 caselles 7-4-7), `OdontogramModal.tsx`, `FMXMountModal.tsx`, accions `swapFmxSlots` / `shuffleFmxSlots` / `autoOrderFmxSlots` / `checkFmxMounting` / `fillMissingFmxSlots` / `openImageInViewer` / `setActiveTargetTooth` al store, botons a la barra de `SimulationLayout.tsx`.
+- **PDF 100 % client:** `exportPdf.ts` amb `jsPDF@4.2.1` (única dependència nova, chunk `vendor-pdf`), integrat a `Debriefing.tsx`; **pseudonimització per defecte** (`Pacient simulat`, `Codi: …`).
+- **Analítica docent:** `errorTrends.ts`, `ErrorTrendsChart.tsx`, `StudentStudyGuide.tsx` a `CohortAnalytics.tsx`.
+- **i18n:** 41 claus noves × 3 idiomes (92 → **133**); `index.html` sense Google Fonts.
+- **Tests nous (51):** `fmxConfig.test.ts` (22), `diagnosticUtils.test.ts` (16), `errorTrends.test.ts` (13).
+
+#### Verificació
+- `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 21 fitxers / **259** verds · `build` OK (2,8 MB, `vendor-pdf` 390 kB, `sw.js` 17 fitxers precachejats amb `'/'`).
+
+---
+
+## Fase 2 de la fusió AI Studio — escena 3D procedural, `ThemeContext`, Dashboard net i NOTICE — 2027-01-01
+
+- **Escena 3D (100 % procedural, offline):** `clinicalTextures.ts` (textures Canvas 2D), `scatterRadiation.ts` (física pura extreta: llei inversa del quadrat + ombra de mampara 2 mm Pb), `LeadGearRack3D.tsx` (armilla i collar clicables), `OperatorAvatar3D.tsx` (zona calenta ↔ zona segura), `ScatterRadiationMap.tsx`, `patientAppearance.ts` (perfil visual determinista), `XCPPositioner3D.tsx` + `xcpMeta.ts` (posicionador Rinn per colors).
+- **Fusionats:** `DentalOffice.tsx`, `PatientAvatar3D.tsx`, `XRayUnit3D.tsx`, `PositioningControls.tsx`, `ExposurePanel.tsx`, `RadioprotectionPanel.tsx`, `patientGenerator.ts` i `SimulationLayout.tsx` amb **`RoomEnvironment` + `PMREMGenerator`** (entorn local, `.dispose()` net), `ACESFilmicToneMapping`, `dpr={[1,2]}` i `CameraRig` amb 4 presets (¾, rostre, boca/con, zona segura). Es conserven Odontograma, FMX (`n/18`), Vista anatòmica i la cinta de `/sandbox`.
+- **Tema i idioma:** `tailwind.config.js` amb **`darkMode: 'class'`**; `ThemeProvider.tsx` (proveïdor) + `themeContext.ts` (context i `useTheme`, perquè el fitxer del proveïdor només exporti components) i `LanguageSwitcher.tsx`.
+- **Dashboard net:** fora els 3 JPEG amb SynthID; `ClinicalIllustrations.tsx` amb tres SVG en línia (4,8 kB). `StudentRegistrationModal`, `DocumentationModal` i `PanicRgpdButton` es mantenen intactes (s'adapta la crida a les props de v1.0.4).
+- **Rendiment:** `React.lazy` + `Suspense` a `TeacherApp` (App.tsx) i als modals FMX / odontograma.
+- **i18n:** 57 claus noves × 3 idiomes (133 → **190**).
+- **Docs:** `NOTICE.md` amb **Google AI Studio** a la taula d'eines d'IA (art. 50 RIA, sense IA en execució), `jsPDF` i els actius 3D procedurals; `README.md` i aquest registre.
+- **Tests nous (25):** `patientAppearance.test.ts` (11), `scatterRadiation.test.ts` (14).
+
+#### Verificació
+- `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 23 fitxers / **284** verds · `build` OK.

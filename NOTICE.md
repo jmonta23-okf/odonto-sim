@@ -44,6 +44,7 @@ ODONTO-SIM no és un «sistema d'IA» (no n'hi ha cap en execució), però sí q
 |---|---|---|
 | **Google Antigravity** (assistent de programació) | Generació inicial assistida del projecte (primera versió dels mòduls i de les dades sintètiques simulades) | Supervisió humana des del primer moment |
 | **Hermes Agent / Kai** (agent d'IA al contenidor de treball) | Desenvolupament i refactorització per sprints (Sprints 0–4), auditoria tècnica, testos (`vitest`), correcció de cites normatives, documentació tècnica i rodatge de la PWA | *Human-in-the-loop* `[OIA-08]` `[OIA-10]`: cada canvi es comprova amb `tsc -b`, `npm run lint`, `npm test` i `npm run build`, i l'autor valida el resultat |
+| **Google AI Studio** (Gemini) | Prototipatge i ampliació de funcions de la v2 (branca `feat/ai-studio-v2`): sèrie FMX de 18 plaques, odontograma FDI, visor diagnòstic avançat (WL/WW, LUT, lupa, mesures en mm), escena 3D procedural (textures Canvas 2D, operador, mapa de radiació dispersa, posicionador XCP) i informe PDF amb `jsPDF`. **Cap crida a Gemini en temps d'execució**: `@google/genai` no és dependència del projecte i no hi ha cap clau d'API al repositori | Supervisió humana: el codi es va revisar, adaptar a l'stack de v1.0.4 (React 18.3 / R3F 8 / Three 0.166 / Tailwind 3.4) i validar amb `tsc -b`, `npm run lint`, `npm test` i `npm run build`. Les imatges generatives amb SynthID d'AI Studio **no** es van incorporar al repositori |
 | **Revisió externa assistida per IA** | Contrast normatiu i clínic (RD 769/2014, RD 601/2019, RD 1029/2022, RD 1085/2009, RD 1976/1999, guies CSN GS 5.11 i IS-17, ICRP 103) | Contrast amb fonts oficials primàries (BOE, CSN); l'autor decideix què s'accepta `[OIA-29]` |
 
 - Les eines d'IA **no s'han fet servir mai amb dades reals d'alumnat**: tots els pacients, imatges i registres són sintètics o anònims (codi d'alumne).
@@ -62,7 +63,7 @@ ODONTO-SIM no és un «sistema d'IA» (no n'hi ha cap en execució), però sí q
 
 ## 2. Privadesa, SAGA i RGPD
 
-- **Zero telemetria.** L'aplicació no envia cap dada fora del dispositiu: no hi ha analítica, ni cookies de tercers, ni peticions a servidors propis o aliens (l'única petició externa és la tipografia de Google Fonts, que el navegador pot cachejar).
+- **Zero telemetria.** L'aplicació no envia cap dada fora del dispositiu: no hi ha analítica, ni cookies de tercers, ni peticions a servidors propis o aliens (no hi ha cap petició externa: les tipografies són del sistema i les il·lustracions del Dashboard són SVG en línia).
 - **Dades 100 % locals.** El progrés es desa a l'IndexedDB del navegador (`OdontoSimDB`, `OdontoSimTeacherDB`). No hi ha backend.
 - **DNI/NIE mai en text pla.** La importació del CSV del SAGA valida el format i detecta duplicats de document en memòria, però **només persisteix la versió ofuscada** (`****1234`). Per exportar notes al SAGA només s'utilitza el **NIA**.
 - **Pseudonimització (no anonimització).** El JSON de mètriques surt **pseudonimitzat per defecte**: només el **codi o àlies** de l'alumne (p. ex. `HBD01`), sense nom ni cognoms, i amb el pacient com a «Pacient simulat». La validació del codi d'alumne (`studentCode.ts`) rebutja DNIs/NIEs, telèfons i noms amb punts o espais. El commutador per incloure el nom és explícit i desactivat per defecte.
@@ -86,7 +87,7 @@ ODONTO-SIM no és un «sistema d'IA» (no n'hi ha cap en execució), però sí q
 - El **codi** és programari lliure sota **GNU GPL-3.0-or-later** (`LICENSE`, text íntegre oficial).
 - Els **continguts educatius** (textos, escenaris, documentació) són **CC BY-SA 4.0** (`LICENSE-CONTENT.md`).
 - Les dades dels pacients, les radiografies digitals i els registres de pràctiques són **100 % simulats**: no corresponen a cap persona ni a cap exploració real.
-- La marca i el nom d'ODONTO-SIM pertanyen al seu autor. Els noms de tercers (React, Vite, Three.js, Dexie, Zustand, i18next, Lucide…) pertanyen als seus respectius titulars i es fan servir amb les seves llicències.
+- La marca i el nom d'ODONTO-SIM pertanyen al seu autor. Els noms de tercers (React, Vite, Three.js, Dexie, Zustand, i18next, Lucide, jsPDF…) pertanyen als seus respectius titulars i es fan servir amb les seves llicències. **jsPDF** (MIT, `node_modules/jspdf`) genera l'informe de debriefing **100 % al navegador**, amb les tipografies estàndard del PDF (Helvetica), sense peticions de xarxa i dins un chunk propi (`vendor-pdf`).
 
 ### 3.1. Actius 3D del gabinet
 
@@ -94,6 +95,8 @@ ODONTO-SIM no és un «sistema d'IA» (no n'hi ha cap en execució), però sí q
 - La carpeta `public/models/` està reservada per a `.glb` **CC0 1.0 Universal** (domini públic) que el docent vulgui afegir (butaca amb llum operatòria, unitat mòbil de raigs X i prestatgeria). El codi els detecta automàticament (`src/modules/environment/modelSlots.tsx`) i substitueix el mobiliari procedural; el service worker els precacheja com qualsevol altre actiu de `dist/`.
 - Si s'hi afegeix qualsevol model que **no** sigui CC0, caldrà documentar-ne aquí l'autoria, la llicència i la font.
 - El feix de raigs X, les zones calenta/segura i els rètols són geometria i llum generades en temps d'execució: no són imatges ni vídeos de tercers.
+- **Textures i il·lustracions 100 % procedurals o inline.** Les textures del gabinet, l'armilla i el collar de plom, el monitor, el mapa de radiació dispersa i el fantoma es pinten amb **Canvas 2D** (`src/modules/environment/clinicalTextures.ts`); les il·lustracions del Dashboard són **SVG en línia** (`src/shared/components/ClinicalIllustrations.tsx`, < 5 kB). El repositori **no conté cap fitxer `.jpg`/`.jpeg`** ni imatges generatives amb marca d'aigua (SynthID).
+- **Entorn PBR local:** la il·luminació ambiental usa `RoomEnvironment` de Three.js (arxiu local, cap `.hdr` remot) processat amb `PMREMGenerator`, amb `.dispose()` en desmuntar.
 
 ---
 
@@ -114,7 +117,7 @@ L'interfície s'ha dissenyat amb **criteris d'accessibilitat** (contrasts, etiqu
 
 ## 6. Limitacions conegudes (honestedat)
 
-- **Idiomes:** el català és l'idioma complet (92 claus, tota la UI); `es` i `en` tenen paritat de claus (92/92) però la revisió lingüística integral es farà a la `v1.1`.
+- **Idiomes:** el català és l'idioma complet (190 claus, tota la UI); `es` i `en` tenen paritat de claus (190/190) però la revisió lingüística integral es farà a la `v1.1`.
 - **Motor radiogràfic:** la imatge es genera **proceduralment en CPU** (síntesi anatòmica 2D amb Beer-Lambert per capes: esmalt, dentina, polpa, os trabecular/cortical, PDL, si maxil·lar i conducte mandibular) i es pinta en **Canvas 2D** amb finestra de contrast (Nivell/Amplada); no és *ray tracing* WebGL/GLSL ni una radiografia real (previst a la `v2.0`).
 - **Patologies ocultes:** el motor inclou **2 patologies ocultes** en escenaris; la llibreria docent en té **6** ampliables.
 - **Missions:** 9 missions reals (3 Bronze, 3 Plata, 3 Or); les 15 del PRD inicial són objectiu de la `v2.0`.

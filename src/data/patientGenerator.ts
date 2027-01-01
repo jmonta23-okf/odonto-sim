@@ -32,13 +32,18 @@ const SURNAMES = [
   'Coll', 'Casas', 'Ribas', 'Torres', 'Vidal', 'Casals', 'Roca', 'Bosch'
 ];
 
+export function isFemaleFirstName(name: string): boolean {
+  const first = name.trim().split(/\s+/)[0] || '';
+  return FEMALE_NAMES.includes(first);
+}
+
 /**
  * Genera un pacient simulat amb anatomia dental completa
  */
 export function generatePatient(type: PatientType = PatientType.Adult): PatientAvatar {
   const id = `patient_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   const age = getAgeByType(type);
-  const name = generateRandomName();
+  const { name, sex } = generateRandomNameAndSex();
   
   const teeth = generateDentition(type, age);
   const bone = generateBoneVolume(type, age);
@@ -52,6 +57,7 @@ export function generatePatient(type: PatientType = PatientType.Adult): PatientA
     type,
     age,
     name,
+    sex,
     teeth,
     bone,
     facialLandmarks,
@@ -71,12 +77,16 @@ function getAgeByType(type: PatientType): number {
   }
 }
 
-function generateRandomName(): string {
-  const allNames = [...FEMALE_NAMES, ...MALE_NAMES];
-  const name = allNames[Math.floor(Math.random() * allNames.length)];
+function generateRandomNameAndSex(): { name: string; sex: 'M' | 'F' } {
+  const isFemale = Math.random() < 0.5;
+  const pool = isFemale ? FEMALE_NAMES : MALE_NAMES;
+  const name = pool[Math.floor(Math.random() * pool.length)];
   const surname1 = SURNAMES[Math.floor(Math.random() * SURNAMES.length)];
   const surname2 = SURNAMES[Math.floor(Math.random() * SURNAMES.length)];
-  return `${name} ${surname1} ${surname2}`;
+  return {
+    name: `${name} ${surname1} ${surname2}`,
+    sex: isFemale ? 'F' : 'M',
+  };
 }
 
 /**
@@ -116,9 +126,23 @@ function generateDentition(type: PatientType, _age: number): Tooth[] {
       },
     };
     
-    // Possibilitat de restauracions (més probable en adults)
-    if (type === PatientType.Adult && Math.random() < 0.15) {
-      tooth.restoration = generateRandomRestoration();
+    // Possibilitat de restauracions i endodòncies (més freqüent en adults i sèniors)
+    const restProb =
+      type === PatientType.Edentulous
+        ? 0.34
+        : type === PatientType.Child
+          ? 0.06
+          : _age > 45
+            ? 0.28
+            : 0.18;
+    if (Math.random() < restProb) {
+      const rest = generateRandomRestoration(_age, type);
+      tooth.restoration = rest;
+      if (rest.type === 'post' || (rest.type === 'crown' && Math.random() < 0.55) || (rest.type === 'amalgam' && Math.random() < 0.18)) {
+        tooth.endodontic = true;
+      }
+    } else if (type !== PatientType.Child && _age > 28 && Math.random() < 0.07) {
+      tooth.endodontic = true;
     }
     
     teeth.push(tooth);
@@ -194,13 +218,28 @@ function getRootLength(type: ToothType): number {
   }
 }
 
-function generateRandomRestoration(): Restoration {
-  const types: Array<'amalgam' | 'composite' | 'crown'> = ['amalgam', 'composite', 'crown'];
-  const type = types[Math.floor(Math.random() * types.length)];
-  
+function generateRandomRestoration(age = 35, patientType: PatientType = PatientType.Adult): Restoration {
+  const roll = Math.random();
+  let type: Restoration['type'];
+  if (patientType === PatientType.Child) {
+    type = roll < 0.7 ? 'composite' : 'amalgam';
+  } else if (age > 48 || patientType === PatientType.Edentulous) {
+    if (roll < 0.25) type = 'amalgam';
+    else if (roll < 0.48) type = 'composite';
+    else if (roll < 0.72) type = 'crown';
+    else if (roll < 0.87) type = 'post';
+    else type = 'implant';
+  } else {
+    if (roll < 0.35) type = 'composite';
+    else if (roll < 0.62) type = 'amalgam';
+    else if (roll < 0.8) type = 'crown';
+    else if (roll < 0.92) type = 'post';
+    else type = 'implant';
+  }
+
   return {
     type,
-    material: type === 'amalgam' ? 'METAL' : type === 'crown' ? 'METAL' : 'ENAMEL',
+    material: type === 'composite' ? 'DENTIN' : 'METAL',
     position: { x: 0, y: 0, z: 0 },
     size: { x: 0.3, y: 0.3, z: 0.3 },
   };
@@ -208,12 +247,22 @@ function generateRandomRestoration(): Restoration {
 
 function generateBoneVolume(type: PatientType, age: number): BoneVolume {
   const baseThickness = type === PatientType.Child ? 0.3 : 0.5;
-  
+  let boneLoss = 0;
+  if (type === PatientType.Edentulous) {
+    boneLoss = 2.8 + Math.random() * 3.0; // Retracció moderada-severa
+  } else if (age > 50) {
+    boneLoss = Math.random() < 0.75 ? 1.8 + Math.random() * 3.4 : 0.6 + Math.random() * 0.9;
+  } else if (age > 34 && Math.random() < 0.45) {
+    boneLoss = 1.6 + Math.random() * 2.2; // Periodontitis inicial/moderada
+  } else if (type !== PatientType.Child && Math.random() < 0.15) {
+    boneLoss = 0.8 + Math.random() * 1.1;
+  }
+
   return {
     corticalThickness: baseThickness + Math.random() * 0.2,
-    trabecularDensity: 0.6 + Math.random() * 0.3,
-    alveolarHeight: type === PatientType.Edentulous ? 8 : 12,
-    boneLoss: age > 50 ? Math.random() * 3 : 0, // Pèrdua òssia en adults grans
+    trabecularDensity: Math.max(0.45, Math.min(0.95, 0.78 - boneLoss * 0.04 + (Math.random() - 0.5) * 0.16)),
+    alveolarHeight: Math.max(5, (type === PatientType.Edentulous ? 8.5 : 12.5) - boneLoss * 0.6),
+    boneLoss: Number(boneLoss.toFixed(1)),
   };
 }
 

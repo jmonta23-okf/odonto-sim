@@ -4,6 +4,8 @@
 
 **Entorn 100 % simulat · sense radiació real · dades 100 % fictícies.**
 
+> **Línia v2 (branca `feat/ai-studio-v2`, pendent de publicar):** sèrie radiogràfica completa **FMX de 18 plaques** amb negatoscopi digital, **odontograma FDI interactiu**, **visor diagnòstic avançat** (WL/WW, LUT, histograma, lupa, mesures en mm/graus, autoavaluació), **informe PDF 100 % client** (`jsPDF`), **escena 3D procedural** (textures Canvas 2D, operador a zona calenta/segura, mapa de radiació dispersa, posicionador XCP de colors, entorn PBR `RoomEnvironment`), **`ThemeContext`** clar/fosc i `Dashboard` amb il·lustracions SVG en línia (cap imatge externa).
+
 - **Repositori:** https://github.com/jmonta23-okf/odonto-sim.git
 - **Incidències:** https://github.com/jmonta23-okf/odonto-sim/issues
 - **Preguntes i debat:** https://github.com/jmonta23-okf/odonto-sim/discussions
@@ -24,6 +26,8 @@ ODONTO-SIM reprodueix el circuit complet d'una exploració radiogràfica dental 
 | **Simulació (55 % de la nota)** | Posicionament del tub (angulació vertical/horitzontal, centratge), receptor, paràmetres d'exposició (kV, mA, s) i radioprotecció (armilla de plom, collar tiroidal, zona segura). El dispar genera la imatge **proceduralment en CPU** (atenuació de cada material per Beer-Lambert, suma de capes) i es pinta en **Canvas 2D**. |
 | **Avaluació / informe** | Detecció automàtica de 6 errors (elongació, escurçament, superposició, *cone cut*, subexposició, sobreexposició), qualitat diagnòstica (`apt ≥ 80`, `limited ≥ 50`), nota global i exportació JSON pseudonimitzada per defecte (codi o àlies) amb reflexió metacognitiva opcional (màx. 1.000 caràcters). |
 | **Pràctica ràpida 3D** (`/sandbox`) | Drecera per practicar el box 3D sense passar per la fase pre-clínica: a `/sandbox` (o `/sandbox/silver`, `/sandbox/gold`) es crea una sessió en mode `free` amb un escenari real i s'entra directe a la simulació. També hi ha el botó **«⚡ Pràctica ràpida 3D»** al Dashboard quan el mode seleccionat és **Lliure**. La pre-clínica queda omesa: l'informe ho indica («Nota calculada només amb la simulació») i aquesta sessió no compta com a missió. |
+| **Sèrie FMX (18 plaques) i odontograma FDI** | Dues eines de consulta a la barra de la simulació: l'**odontograma FDI** (32 dents, 1.8–4.8, amb patologies, restauracions, corones, endodòncies i implants, sincronitzat amb el pacient real i amb el botó «establir com a dent objectiu») i el **negatoscopi FMX** de 18 caselles (7 periapicals superiors + 4 *bitewings* + 7 inferiors) amb auto-col·locació, intercanvi de plaques, comprovació d'errades de muntatge, ompliment de referència i exportació PNG. |
+| **Visor diagnòstic** | Finestra/nivell i amplada, gamma, nitidesa, auto-ajust (percentils 2–98), 4 taules de color (grisos, endodòncia, càries, os), histograma en directe, lupa 2,6×, mesures calibrades en mm i graus segons el receptor, comparativa costat a costat, comprovació de zones diagnòstiques i autoavaluació. |
 | **Taulell Docent** | Importació del CSV del SAGA (NIA + cognoms, nom + document), importació de JSONs de mètriques, analítica de cohort, exportació de notes al **SAGA/Esfera** (CSV de 13 columnes, separador `;`, decimal `,`, BOM UTF-8) i llibreria de patologies. |
 
 ### Xifres reals d'aquesta versió (verificades al codi)
@@ -35,9 +39,12 @@ ODONTO-SIM reprodueix el circuit complet d'una exploració radiogràfica dental 
 - **Avaluació: `45 % Pre-Clínica + 55 % Simulació`** (`RA5·0,40 + RA6·0,35 + qualitat·0,25` dins la simulació) · **Apte ≥ 50/100** (5,0/10) · llindars: `≥ 90` Excel·lent, `≥ 75` Notable, `≥ 50` Apte.
 - **Pànic RGPD real en dos àmbits**: *alumne* (Dashboard) esborra només les seves files i exportacions; *global* (Taulell Docent, protegit pel PIN) esborra totes les bases IndexedDB de l'app (inclosa `OdontoSimTeacherDB`), `localStorage` i `sessionStorage`. Tots dos preserven la caché app-shell del Service Worker (`odonto-sim-*`) perquè l'app continua funcionant offline (confirmació en 2 passos amb `ESBORRAR`, focus trap i `Escape`).
 - **Login docent amb PIN** (`VITE_TEACHER_PIN`, per defecte `1234`): **bloqueig pedagògic d'UX client-side**, no seguretat de servidor. Si la variable no està definida, l'app ho **avisa en ambre** a l'accés docent i al Taulell.
-- **Idiomes:** `ca` **complet** (92 claus); `es` i `en` amb paritat de claus (92/92) però **parcials** (navegació i pantalla principal) — la traducció integral arriba a la `v1.1`.
-- **PWA offline real** (~1,8 MB de `dist/`): service worker propi generat al build (`dist/sw.js`, font a `src/shared/utils/swSource.ts`), precache de tot el bundle amb **`'/'`** (mai `'/index.html'`, que Cloudflare redirigeix), navegació SPA *network-first* amb fallback a la còpia local de `'/'` (reconstruint respostes redirigides), `/assets/*` *cache-first*, neteja de cachés antigues `odonto-sim-*`, `public/_headers` amb `no-cache` per a `sw.js` i `index.html` i avís de «nova versió disponible» / «sense connexió» (sense recarregar a la primera visita).
-- **Sostenibilitat `[OIA-09]`**: tot és local (sense servidor, sense telemetria, sense crides al núvol); el bundle ~1,7 MB es descarrega una sola vegada i després funciona offline. Les úniques dades externes són les tipografies de Google Fonts (cachejables).
+- **Idiomes:** `ca` **complet** (190 claus); `es` i `en` amb paritat de claus (190/190) però **parcials** (navegació i pantalla principal) — la traducció integral arriba a la `v1.1`.
+- **PWA offline real** (~2,8 MB de `dist/`): service worker propi generat al build (`dist/sw.js`, font a `src/shared/utils/swSource.ts`), precache de tot el bundle amb **`'/'`** (mai `'/index.html'`, que Cloudflare redirigeix), navegació SPA *network-first* amb fallback a la còpia local de `'/'` (reconstruint respostes redirigides), `/assets/*` *cache-first*, neteja de cachés antigues `odonto-sim-*`, `public/_headers` amb `no-cache` per a `sw.js` i `index.html` i avís de «nova versió disponible» / «sense connexió» (sense recarregar a la primera visita).
+- **Sostenibilitat `[OIA-09]`**: tot és local (sense servidor, sense telemetria, sense crides al núvol); el bundle es descarrega una sola vegada i després funciona offline. **Cap petició externa**: les tipografies són del sistema (Google Fonts es va retirar a la v2) i les il·lustracions del Dashboard són SVG en línia (< 5 kB).
+- **Escena 3D procedural (v2):** gabinet, butaca, unitat de raigs X, operador i pacient amb geometria i textures **Canvas 2D** generades en temps d'execució (`clinicalTextures.ts`), entorn PBR local amb `RoomEnvironment` + `PMREMGenerator` (cap `.hdr` extern), mapa de radiació dispersa amb llei inversa del quadrat i ombra de la mampara (2 mm Pb), posicionador **XCP** codificat per colors i `darkMode: 'class'`.
+- **Informe PDF (v2):** `jsPDF` en un chunk propi (`vendor-pdf`), generat al navegador, amb **pseudonimització per defecte** (pacient com a «Pacient simulat», alumne com a «Codi: …»).
+- **FMX i odontograma (v2):** 18 caselles FMX (`fmxConfig.ts`), odontograma FDI sincronitzat amb `patient.teeth` i síntesi de plaques de referència amb el mateix motor Beer-Lambert.
 
 ---
 
@@ -120,7 +127,7 @@ Vegeu `.env.example` (el `.env` real no es versiona):
 
 ```text
 ODONTO-SIM/
-├── index.html                 # entrada Vite (manifest PWA, favicon, fonts)
+├── index.html                 # entrada Vite (manifest PWA, favicon; sense fonts externes)
 ├── vite.config.ts             # base '/' + plugin PWA propi (genera dist/sw.js)
 ├── public/
 │   ├── _headers               # Cloudflare Pages: no-cache per a sw.js i index.html
@@ -130,20 +137,22 @@ ODONTO-SIM/
 ├── src/
 │   ├── app/                   # Dashboard, PreparationPage, SimulationLayout, Debriefing
 │   ├── data/                  # database.ts (Dexie v2), studentProgress.ts, patientGenerator.ts
-│   ├── i18n/                  # config.ts (ca 92 claus · es/en 92) + test de paritat
+│   ├── i18n/                  # config.ts (ca 190 claus · es/en 190) + test de paritat
 │   ├── modules/
 │   │   ├── anamnesis/         # història clínica, justificació, biologia, normativa
-│   │   ├── xray-engine/       # física Beer-Lambert (CPU), OPTIMAL_ANGULATIONS, Canvas 2D
+│   │   ├── environment/       # gabinet 3D, textures Canvas 2D (clinicalTextures), operador, armilla, mapa de radiació dispersa
+│   │   ├── fmx/               # sèrie FMX de 18 plaques (fmxConfig), negatoscopi i odontograma FDI
+│   │   ├── xray-engine/       # física Beer-Lambert (CPU), OPTIMAL_ANGULATIONS, Canvas 2D, LUT/histograma
 │   │   ├── positioning/       # angulacions, centratge, receptor, XCP
 │   │   ├── exposure-control/  # kV/mA/s, dosi estimada, dispar
 │   │   ├── radioprotection/   # armilla, collar, zona segura
-│   │   ├── patient-avatar/    # escena 3D (Three.js / R3F)
-│   │   └── evaluation/        # ImageViewer i anàlisi de la imatge
+│   │   ├── patient-avatar/    # pacient 3D, perfil visual (patientAppearance), posicionador XCP
+│   │   └── evaluation/        # visor diagnòstic (ImageViewer), histograma, comparativa, autoavaluació
 │   ├── shared/
-│   │   ├── components/        # SafetyBanner, PanicRgpdButton, PwaNotice, DevPanel…
-│   │   ├── hooks/             # useSimulationStore (Zustand), SimulationProvider
-│   │   └── utils/             # scoring.ts, badges.ts, exportMetrics.ts, panicRgpd.ts, csvSafety.ts, studentCode.ts, swSource.ts, urlSafety.ts, ClinicalAudio.ts
-│   ├── teacher/               # Taulell Docent (SAGA, cohorts, JSONs, llibreria, SAGA CSV)
+│   │   ├── components/        # SafetyBanner, PanicRgpdButton, PwaNotice, DevPanel, Dialogs, ClinicalIllustrations…
+│   │   ├── hooks/             # useSimulationStore (Zustand), SimulationProvider, ThemeProvider/useTheme
+│   │   └── utils/             # scoring.ts, badges.ts, exportMetrics.ts, exportPdf.ts (jsPDF), panicRgpd.ts, csvSafety.ts, studentCode.ts, swSource.ts, urlSafety.ts, ClinicalAudio.ts
+│   ├── teacher/               # Taulell Docent (SAGA, cohorts, JSONs, llibreria, SAGA CSV, errorTrends)
 │   └── types/                 # tipus i enums clínics (FDI, errors, escenaris, analytics)
 ├── docs/
 │   ├── PRD.md                 # especificació + «Estat real v1.0.0 vs especificació inicial»
@@ -177,7 +186,7 @@ ODONTO-SIM/
 |---|---|
 | `npx tsc -b` | 0 errors de tipus |
 | `npm run lint` | ESLint 9 (flat config) — 0 errors |
-| `npm test` | **18 fitxers / 208 tests** (Vitest): integritat normativa, SAGA sense DNI en clar, Pànic RGPD (alumne/global), exportMetrics i pseudonimització, XRayEngine, síntesi radiogràfica, scoring, badges, csvExporter, paritat i18n, Service Worker, codi d'alumne i geometria 3D |
+| `npm test` | **23 fitxers / 284 tests** (Vitest): integritat normativa, SAGA sense DNI en clar, Pànic RGPD (alumne/global), exportMetrics i pseudonimització, XRayEngine, síntesi radiogràfica, scoring, badges, csvExporter, paritat i18n, Service Worker, codi d'alumne, geometria 3D, FMX 18 plaques, utils diagnòstiques, errorTrends, perfil del pacient i física de la radiació dispersa |
 | `npm run build` | `tsc -b && vite build` + generació de `dist/sw.js` (precache real) |
 
 ---
@@ -192,7 +201,7 @@ ODONTO-SIM/
 **v2.0**
 - **15 missions** (5+5+5) i **10 patologies ocultes** al motor.
 - Motor de física amb shaders WebGL/GLSL (*ray tracing* complet) mantenint el fallback CPU.
-- Analítica de cohort avançada i informes PDF.
+- Analítica de cohort avançada (tendències per alumne ja a la v2) i rúbriques exportables.
 
 > Tot el que hi ha sota `docs/PRD.md` s'ha contrastat amb el codi: el quadre «Estat real v1.0.0 vs especificació inicial» del PRD separa què està fet i què queda per a les versions següents.
 

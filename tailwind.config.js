@@ -1,5 +1,9 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  // El tema es controla amb la classe `.dark` a <html> (ThemeContext), no amb
+  // la preferència del sistema: així els components amb `dark:` (visor, FMX,
+  // Dashboard, Taulell Docent) segueixen el commutador clar/fosc de l'app.
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",

@@ -11,12 +11,16 @@
  * mitjançant l'estat global (useSimulationStore).
  */
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useSimulationStore } from '@/shared/hooks/useSimulationStore';
 import { Shield, ShieldCheck, ShieldAlert, UserCheck, 
-         CheckCircle2, AlertTriangle, ArrowRight, Info } from 'lucide-react';
+         CheckCircle2, AlertTriangle, ArrowRight, Info,
+         ClipboardList, DoorClosed, HeartPulse, ShieldPlus } from 'lucide-react';
 import { clinicalAudio } from '@/shared/utils/ClinicalAudio';
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 
 export const RadioprotectionPanel: React.FC = () => {
+  const { t } = useTranslation();
   const {
     radioprotection,
     patient,
@@ -28,6 +32,7 @@ export const RadioprotectionPanel: React.FC = () => {
   } = useSimulationStore();
   
   const [showInfo, setShowInfo] = useState<string | null>(null);
+  const [confirmIncomplete, setConfirmIncomplete] = useState(false);
   const isTutorialMode = simulationMode === 'tutorial';
   
   const { patientProtection, operatorProtection, environmentalSafety } = radioprotection;
@@ -79,24 +84,23 @@ export const RadioprotectionPanel: React.FC = () => {
     clinicalAudio.play('panel-button');
   };
   
-  const handleProceed = () => {
-    // Validacions
-    if (!patientProtection.leadApronPlaced || !patientProtection.thyroidCollarPlaced) {
-      const proceed = confirm(
-        '⚠️ PROTECCIÓ INCOMPLETA\n\n' +
-        'El pacient no té tota la protecció radiològica.\n' +
-        'Vols continuar igualment?\n\n' +
-        '(Es registrarà com a incidència a l\'avaluació final)'
-      );
-      if (!proceed) return;
-    }
-    
+  const proceedToPositioning = () => {
     if (!operatorProtection.inSafeZone) {
       addCriticalError('Fase A completada amb l\'operador a la zona calenta');
     }
     
     setPhase('positioning');
     clinicalAudio.play('success');
+  };
+
+  const handleProceed = () => {
+    // Validacions
+    if (!patientProtection.leadApronPlaced || !patientProtection.thyroidCollarPlaced) {
+      setConfirmIncomplete(true);
+      return;
+    }
+    
+    proceedToPositioning();
   };
   
   // ============================================
@@ -113,7 +117,7 @@ export const RadioprotectionPanel: React.FC = () => {
       <div className="px-4 py-3 border-b border-slate-700">
         <h3 className="text-sm font-semibold text-white flex items-center gap-2">
           <Shield className="w-4 h-4 text-radioprotection-green" />
-          Radioprotecció (RA6)
+          {t('radioprotection.title')} (RA6)
         </h3>
         <p className="text-xs text-slate-400 mt-0.5">
           Fase A: Preparació i Seguretat
@@ -124,8 +128,11 @@ export const RadioprotectionPanel: React.FC = () => {
       {/* PETICIÓ CLÍNICA */}
       {/* ============================================ */}
       {scenario && (
-        <div className="px-4 py-3 bg-clinical-blue/5 border-b border-slate-700">
-          <div className="text-xs text-slate-400 mb-1">📋 Petició clínica:</div>
+        <div className="px-4 py-3 bg-[#2E5F7A]/15 border-b border-slate-700">
+          <div className="text-xs text-slate-400 mb-1 flex items-center gap-1.5">
+            <ClipboardList className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+            <span>Petició clínica</span>
+          </div>
           <div className="text-sm text-white font-medium">
             {scenario.clinicalRequest.indication}
           </div>
@@ -152,7 +159,7 @@ export const RadioprotectionPanel: React.FC = () => {
           <div className="space-y-2">
             {/* Armilla de plom */}
             <ProtectionToggle
-              icon="🦺"
+              icon={<Shield className="w-4 h-4" aria-hidden="true" />}
               label="Armilla de plom"
               description="Protegeix el tors i gònades"
               active={patientProtection.leadApronPlaced}
@@ -170,7 +177,7 @@ export const RadioprotectionPanel: React.FC = () => {
             
             {/* Collar tiroidal */}
             <ProtectionToggle
-              icon="🦴"
+              icon={<ShieldPlus className="w-4 h-4" aria-hidden="true" />}
               label="Collar tiroidal"
               description="Protegeix la glàndula tiroide"
               active={patientProtection.thyroidCollarPlaced}
@@ -189,7 +196,7 @@ export const RadioprotectionPanel: React.FC = () => {
             {/* Check d'embaràs (si aplica) */}
             {patient && patient.age >= 14 && patient.age <= 50 && (
               <ProtectionToggle
-                icon="🤰"
+                icon={<HeartPulse className="w-4 h-4" aria-hidden="true" />}
                 label="Verificació d'embaràs"
                 description="Protocol per a pacients en edat fèrtil"
                 active={patientProtection.pregnancyChecked}
@@ -238,7 +245,7 @@ export const RadioprotectionPanel: React.FC = () => {
           <div className="space-y-2">
             {/* Zona segura */}
             <ProtectionToggle
-              icon="🚪"
+              icon={<ShieldCheck className="w-4 h-4" aria-hidden="true" />}
               label="Sortir a la Zona Segura"
               description="Darrere la mampara plomada"
               active={operatorProtection.inSafeZone}
@@ -262,7 +269,7 @@ export const RadioprotectionPanel: React.FC = () => {
             
             {/* Porta tancada */}
             <ProtectionToggle
-              icon={operatorProtection.doorClosed ? "🚪" : "🚪"}
+              icon={<DoorClosed className="w-4 h-4" aria-hidden="true" />}
               label="Porta del gabinet tancada"
               description="Evita l'accés de persones alienes"
               active={operatorProtection.doorClosed}
@@ -287,13 +294,13 @@ export const RadioprotectionPanel: React.FC = () => {
           }`}>
             {operatorSafe ? (
               <>
-                <ShieldCheck className="w-4 h-4" />
-                <span>Operador a zona segura ✓</span>
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Operador a zona segura</span>
               </>
             ) : (
               <>
-                <ShieldAlert className="w-4 h-4" />
-                <span>⚠️ Operador a zona calenta - RISC D'IRRADIACIÓ</span>
+                <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>Operador a zona calenta — risc d&apos;irradiació</span>
               </>
             )}
           </div>
@@ -355,6 +362,21 @@ export const RadioprotectionPanel: React.FC = () => {
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
+
+      <ConfirmDialog
+        open={confirmIncomplete}
+        title="Protecció incompleta del pacient"
+        message="El pacient encara no té col·locada tota la protecció radiològica (armilla de plom i/o collar tiroidal). Vols passar igualment a posicionament?"
+        detail="Es registrarà com a incidència a l'avaluació final (RA6 - Criteri 6.4)."
+        tone="warning"
+        confirmLabel="Continuar igualment"
+        cancelLabel="Revisar protecció"
+        onConfirm={() => {
+          setConfirmIncomplete(false);
+          proceedToPositioning();
+        }}
+        onCancel={() => setConfirmIncomplete(false)}
+      />
     </div>
   );
 };
@@ -364,7 +386,7 @@ export const RadioprotectionPanel: React.FC = () => {
 // ============================================
 
 interface ProtectionToggleProps {
-  icon: string;
+  icon: React.ReactNode;
   label: string;
   description: string;
   active: boolean;
@@ -381,7 +403,7 @@ const ProtectionToggle: React.FC<ProtectionToggleProps> = ({
 }) => (
   <div className={`rounded-lg border transition-all ${
     active 
-      ? 'bg-green-500/10 border-green-500/30' 
+      ? 'bg-emerald-500/10 border-emerald-500/30' 
       : critical
         ? 'bg-red-500/5 border-red-500/30'
         : warning
@@ -389,34 +411,51 @@ const ProtectionToggle: React.FC<ProtectionToggleProps> = ({
           : 'bg-slate-800/50 border-slate-700'
   }`}>
     <div className="p-3 flex items-center gap-3">
-      <span className="text-2xl">{icon}</span>
+      <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+        active
+          ? 'bg-emerald-500/20 text-emerald-400'
+          : critical
+            ? 'bg-red-500/15 text-red-400'
+            : warning
+              ? 'bg-amber-500/15 text-amber-400'
+              : 'bg-slate-700/70 text-slate-300'
+      }`}>
+        {icon}
+      </div>
       <div className="flex-1 min-w-0">
         <div className="text-sm font-medium text-white truncate">{label}</div>
         <div className="text-xs text-slate-400 truncate">{description}</div>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5">
         <button
+          type="button"
           onClick={onInfoToggle}
-          className="p-1 hover:bg-slate-700 rounded transition-colors"
+          aria-expanded={showInfo}
+          aria-label={`Més informació sobre ${label}`}
+          className="p-1.5 hover:bg-slate-700 rounded transition-colors cursor-pointer"
           title="Més informació"
         >
-          <Info className="w-3.5 h-3.5 text-slate-400" />
+          <Info className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
         </button>
         <button
+          type="button"
+          role="switch"
+          aria-checked={active}
+          aria-label={label}
           onClick={onToggle}
-          className={`w-12 h-6 rounded-full transition-all relative ${
-            active ? 'bg-green-500' : 'bg-slate-600'
+          className={`w-11 h-6 rounded-full transition-all relative cursor-pointer ${
+            active ? 'bg-emerald-500' : 'bg-slate-600'
           }`}
         >
           <div className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-md transition-all ${
-            active ? 'left-6' : 'left-0.5'
+            active ? 'left-5.5' : 'left-0.5'
           }`} />
         </button>
       </div>
     </div>
     
     {showInfo && (
-      <div className="px-3 pb-3 pt-0 text-xs text-slate-400 border-t border-slate-700/50 mt-0 pt-2">
+      <div className="px-3 pb-3 pt-2 text-xs text-slate-300 border-t border-slate-700/50 leading-relaxed">
         {info}
       </div>
     )}
