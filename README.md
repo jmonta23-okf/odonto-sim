@@ -41,7 +41,7 @@ ODONTO-SIM reprodueix el circuit complet d'una exploració radiogràfica dental 
 - **Login docent amb PIN** (`VITE_TEACHER_PIN`, per defecte `1234`): **bloqueig pedagògic d'UX client-side**, no seguretat de servidor. Si la variable no està definida, l'app ho **avisa en ambre** a l'accés docent i al Taulell.
 - **Idiomes:** `ca` **complet** (190 claus); `es` i `en` amb paritat de claus (190/190) però **parcials** (navegació i pantalla principal) — la traducció integral arriba a la `v1.1`.
 - **PWA offline real** (~2,8 MB de `dist/`): service worker propi generat al build (`dist/sw.js`, font a `src/shared/utils/swSource.ts`), precache de tot el bundle amb **`'/'`** (mai `'/index.html'`, que Cloudflare redirigeix), navegació SPA *network-first* amb fallback a la còpia local de `'/'` (reconstruint respostes redirigides), `/assets/*` *cache-first*, neteja de cachés antigues `odonto-sim-*`, `public/_headers` amb `no-cache` per a `sw.js` i `index.html` i avís de «nova versió disponible» / «sense connexió» (sense recarregar a la primera visita).
-- **Sostenibilitat `[OIA-09]`**: tot és local (sense servidor, sense telemetria, sense crides al núvol); el bundle es descarrega una sola vegada i després funciona offline. **Cap petició externa**: les tipografies són del sistema (Google Fonts es va retirar a la v2) i les il·lustracions del Dashboard són SVG en línia (< 5 kB).
+- **Sostenibilitat `[OIA-09]`**: tot és local (sense servidor, sense telemetria, sense crides al núvol); el bundle es descarrega una sola vegada i després funciona offline. **Cap petició externa**: les tipografies són del sistema (Google Fonts es va retirar a la v2) i les 3 fotografies il·lustratives de la portada són WebP local (~143 kB, generades amb IA i etiquetades com a tals).
 - **Escena 3D procedural (v2):** gabinet, butaca, unitat de raigs X, operador i pacient amb geometria i textures **Canvas 2D** generades en temps d'execució (`clinicalTextures.ts`), entorn PBR local amb `RoomEnvironment` + `PMREMGenerator` (cap `.hdr` extern), mapa de radiació dispersa amb llei inversa del quadrat i ombra de la mampara (2 mm Pb), posicionador **XCP** codificat per colors i `darkMode: 'class'`.
 - **Informe PDF (v2):** `jsPDF` en un chunk propi (`vendor-pdf`), generat al navegador, amb **pseudonimització per defecte** (pacient com a «Pacient simulat», alumne com a «Codi: …»).
 - **FMX i odontograma (v2):** 18 caselles FMX (`fmxConfig.ts`), odontograma FDI sincronitzat amb `patient.teeth` i síntesi de plaques de referència amb el mateix motor Beer-Lambert.
@@ -148,8 +148,9 @@ ODONTO-SIM/
 │   │   ├── radioprotection/   # armilla, collar, zona segura
 │   │   ├── patient-avatar/    # pacient 3D, perfil visual (patientAppearance), posicionador XCP
 │   │   └── evaluation/        # visor diagnòstic (ImageViewer), histograma, comparativa, autoavaluació
+│   ├── assets/images/        # 3 fotografies il·lustratives de portada (.webp, generades amb IA)
 │   ├── shared/
-│   │   ├── components/        # SafetyBanner, PanicRgpdButton, PwaNotice, DevPanel, Dialogs, ClinicalIllustrations…
+│   │   ├── components/        # SafetyBanner, PanicRgpdButton, PwaNotice, DevPanel, Dialogs, LanguageSwitcher…
 │   │   ├── hooks/             # useSimulationStore (Zustand), SimulationProvider, ThemeProvider/useTheme
 │   │   └── utils/             # scoring.ts, badges.ts, exportMetrics.ts, exportPdf.ts (jsPDF), panicRgpd.ts, csvSafety.ts, studentCode.ts, swSource.ts, urlSafety.ts, ClinicalAudio.ts
 │   ├── teacher/               # Taulell Docent (SAGA, cohorts, JSONs, llibreria, SAGA CSV, errorTrends)

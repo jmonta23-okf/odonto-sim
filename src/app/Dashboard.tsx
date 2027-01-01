@@ -34,11 +34,12 @@ import { SimulationMode, MissionDifficulty } from '@/types';
 import { generateRandomScenario, SCENARIO_TEMPLATES } from '@/data/patientGenerator';
 import { clinicalAudio } from '@/shared/utils/ClinicalAudio';
 import { StudentRegistrationModal } from '@/shared/components/StudentRegistrationModal';
-import {
-  DentalSuiteIllustration,
-  CollimatorIllustration,
-  LeadGearIllustration,
-} from '@/shared/components/ClinicalIllustrations';
+// Fotografies il·lustratives de la portada (generades amb IA i optimitzades a
+// WebP local). Import estàtic de Vite: surten hash-ejades a dist/assets/ i
+// entren al precache del service worker (100 % offline, cap petició externa).
+import heroImage from '@/assets/images/hero-dental-suite.webp';
+import collimatorImage from '@/assets/images/dental-xray-head.webp';
+import radioprotectionImage from '@/assets/images/radioprotection-gear.webp';
 import { SafetyBanner } from '@/shared/components/SafetyBanner';
 import { PanicRgpdButton } from '@/shared/components/PanicRgpdButton';
 import { DocumentationModal } from '@/shared/components/DocumentationModal';
@@ -448,12 +449,21 @@ export const Dashboard: React.FC = () => {
 
           <div className="lg:col-span-6">
             <div className="relative h-72 sm:h-80 lg:h-full min-h-[300px] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-200 dark:bg-slate-800">
-              <div className="w-full h-full text-[#2E5F7A] dark:text-sky-200 bg-gradient-to-br from-slate-100 to-slate-200 dark:from-[#111A2B] dark:to-[#0B1220]">
-                <DentalSuiteIllustration />
-              </div>
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 via-slate-950/30 to-transparent p-5">
+              <img
+                src={heroImage}
+                alt="Gabinet de radiodiagnòstic dental amb braç de raigs X articulat, butaca ergonòmica i monitor d'imatge"
+                width={1200}
+                height={670}
+                loading="eager"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-transparent p-5">
                 <p className="text-xs font-medium text-white/95">
                   {t('dashboard.heroCaption')}
+                </p>
+                <p className="mt-1 text-[10px] leading-tight text-white/65">
+                  Imatge il·lustrativa generada amb IA
                 </p>
               </div>
             </div>
@@ -586,11 +596,17 @@ export const Dashboard: React.FC = () => {
         {/* Clinical Precision Spotlight Pair */}
         <section className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
           <div className="clinical-card overflow-hidden grid grid-cols-1 sm:grid-cols-5">
-            <div className="sm:col-span-2 h-48 sm:h-full bg-slate-100 dark:bg-slate-800">
-              <div className="w-full h-full p-6 text-[#2E5F7A] dark:text-sky-300">
-                <CollimatorIllustration />
-              </div>
-            </div>
+            <figure className="sm:col-span-2 h-48 sm:h-full bg-slate-100 dark:bg-slate-800 m-0">
+              <img
+                src={collimatorImage}
+                alt="Radiografia dental del cap i el coll com a referència de la geometria del feix"
+                width={1200}
+                height={896}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
+            </figure>
             <div className="sm:col-span-3 p-6 flex flex-col justify-between">
               <div>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -601,6 +617,9 @@ export const Dashboard: React.FC = () => {
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
                   Visualitza el feix guia, activa la vista anatòmica translúcida i corregeix l&apos;elongació o l&apos;escorçament en temps real.
+                </p>
+                <p className="text-[10px] leading-tight text-slate-400 dark:text-slate-500 mt-2">
+                  Imatge il·lustrativa generada amb IA
                 </p>
               </div>
               <button
@@ -615,11 +634,17 @@ export const Dashboard: React.FC = () => {
           </div>
 
           <div className="clinical-card overflow-hidden grid grid-cols-1 sm:grid-cols-5">
-            <div className="sm:col-span-2 h-48 sm:h-full bg-slate-100 dark:bg-slate-800">
-              <div className="w-full h-full p-6 text-[#0F766E] dark:text-teal-300">
-                <LeadGearIllustration />
-              </div>
-            </div>
+            <figure className="sm:col-span-2 h-48 sm:h-full bg-slate-100 dark:bg-slate-800 m-0">
+              <img
+                src={radioprotectionImage}
+                alt="Armilla plomada i collar tiroidal de protecció radiològica dental"
+                width={1200}
+                height={896}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover"
+              />
+            </figure>
             <div className="sm:col-span-3 p-6 flex flex-col justify-between">
               <div>
                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -630,6 +655,9 @@ export const Dashboard: React.FC = () => {
                 </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
                   Verifica armilla plomada, collar tiroidal i zona segura rere la mampara abans d&apos;autoritzar cada exposició.
+                </p>
+                <p className="text-[10px] leading-tight text-slate-400 dark:text-slate-500 mt-2">
+                  Imatge il·lustrativa generada amb IA
                 </p>
               </div>
               <button

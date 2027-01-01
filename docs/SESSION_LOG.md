@@ -244,7 +244,7 @@ Només `PatientAvatar3D` (més alçada del reposacaps i `HEAD_CENTER`/`ORAL_TARG
 - **Escena 3D (100 % procedural, offline):** `clinicalTextures.ts` (textures Canvas 2D), `scatterRadiation.ts` (física pura extreta: llei inversa del quadrat + ombra de mampara 2 mm Pb), `LeadGearRack3D.tsx` (armilla i collar clicables), `OperatorAvatar3D.tsx` (zona calenta ↔ zona segura), `ScatterRadiationMap.tsx`, `patientAppearance.ts` (perfil visual determinista), `XCPPositioner3D.tsx` + `xcpMeta.ts` (posicionador Rinn per colors).
 - **Fusionats:** `DentalOffice.tsx`, `PatientAvatar3D.tsx`, `XRayUnit3D.tsx`, `PositioningControls.tsx`, `ExposurePanel.tsx`, `RadioprotectionPanel.tsx`, `patientGenerator.ts` i `SimulationLayout.tsx` amb **`RoomEnvironment` + `PMREMGenerator`** (entorn local, `.dispose()` net), `ACESFilmicToneMapping`, `dpr={[1,2]}` i `CameraRig` amb 4 presets (¾, rostre, boca/con, zona segura). Es conserven Odontograma, FMX (`n/18`), Vista anatòmica i la cinta de `/sandbox`.
 - **Tema i idioma:** `tailwind.config.js` amb **`darkMode: 'class'`**; `ThemeProvider.tsx` (proveïdor) + `themeContext.ts` (context i `useTheme`, perquè el fitxer del proveïdor només exporti components) i `LanguageSwitcher.tsx`.
-- **Dashboard net:** fora els 3 JPEG amb SynthID; `ClinicalIllustrations.tsx` amb tres SVG en línia (4,8 kB). `StudentRegistrationModal`, `DocumentationModal` i `PanicRgpdButton` es mantenen intactes (s'adapta la crida a les props de v1.0.4).
+- **Dashboard net:** fora els 3 JPEG amb SynthID; `ClinicalIllustrations.tsx` amb tres SVG en línia (4,8 kB). *(Revisat el mateix dia: les fotografies s'han recuperat optimitzades a WebP — vegeu l'ajust visual de sota.)* `StudentRegistrationModal`, `DocumentationModal` i `PanicRgpdButton` es mantenen intactes (s'adapta la crida a les props de v1.0.4).
 - **Rendiment:** `React.lazy` + `Suspense` a `TeacherApp` (App.tsx) i als modals FMX / odontograma.
 - **i18n:** 57 claus noves × 3 idiomes (133 → **190**).
 - **Docs:** `NOTICE.md` amb **Google AI Studio** a la taula d'eines d'IA (art. 50 RIA, sense IA en execució), `jsPDF` i els actius 3D procedurals; `README.md` i aquest registre.
@@ -252,3 +252,16 @@ Només `PatientAvatar3D` (més alçada del reposacaps i `HEAD_CENTER`/`ORAL_TARG
 
 #### Verificació
 - `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 23 fitxers / **284** verds · `build` OK.
+
+---
+
+## Ajust visual — recuperació de les 3 fotografies de portada en WebP (`feat/ai-studio-v2`) — 2027-01-01
+
+- Les 3 fotografies d'AI Studio (`hero_dental_suite`, `dental_xray_head`, `radioprotection_gear`) s'han convertit a **WebP** amb Pillow 13 (`quality=86`, `method=6`, ample màx. 1.200 px) i desat a `src/assets/images/`: **143,0 kB en total** (abans 1,9 MB en JPEG).
+- Al `Dashboard.tsx` s'importen amb `import` estàtic de Vite (hash a `dist/assets/` i entrada al precache del SW), amb `alt` descriptius en català, `width`/`height` per evitar salt de layout, `loading="eager"` a la portada i `loading="lazy"` a les dues targetes.
+- **`ClinicalIllustrations.tsx` eliminat** (quedava mort: només l'usava el Dashboard).
+- **Transparència (art. 50 RIA):** `NOTICE.md` declara que les 3 fotografies són contingut generat amb IA (Google AI Studio / Gemini), optimitzat a WebP local i servit offline; la interfície mostra el peu «Imatge il·lustrativa generada amb IA» a la portada i a les dues targetes.
+- Revertida la frase de `NOTICE.md` que deia que les imatges generatives no s'incorporaven al repositori.
+
+#### Verificació
+- `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 23 fitxers / 284 verds · `build` OK (`dist/` 3,0 MB, 23 fitxers precachejats amb els 3 `.webp`).
