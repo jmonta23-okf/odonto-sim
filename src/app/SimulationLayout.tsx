@@ -12,6 +12,7 @@
  *       - Canvas 3D ocupa tot l'espai central
  */
 import React, { Suspense, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Stats } from '@react-three/drei';
 import { useNavigate } from 'react-router-dom';
@@ -26,13 +27,18 @@ import { ImageViewer } from '@/modules/evaluation/ImageViewer';
 import { PhaseIndicator } from '@/shared/components/PhaseIndicator';
 import { SimulationMode } from '@/types';
 import { ErrorOverlay } from '@/shared/components/ErrorOverlay';
-import { AlertTriangle, ArrowLeft, Maximize2, Minimize2, HelpCircle, Eye, EyeOff } from 'lucide-react';
+import { OdontogramModal } from '@/modules/fmx/OdontogramModal';
+import { FMXMountModal } from '@/modules/fmx/FMXMountModal';
+import { AlertTriangle, ArrowLeft, Maximize2, Minimize2, HelpCircle, Eye, EyeOff, ScanLine, LayoutGrid } from 'lucide-react';
 import { useState } from 'react';
 
 export const SimulationLayout: React.FC = () => {
   const navigate = useNavigate();
   const simulation = useSimulation() as any;
+  const { t } = useTranslation();
   const [showStats, setShowStats] = useState(false);
+  const [showOdontogram, setShowOdontogram] = useState(false);
+  const [showFmxMount, setShowFmxMount] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   // Vista anatòmica: pell translúcida per veure arrels dentals i el feix
   const [anatomicalView, setAnatomicalView] = useState(false);
@@ -46,6 +52,10 @@ export const SimulationLayout: React.FC = () => {
     patient,
   } = simulation;
   
+  // Sèrie radiogràfica completa: plaques ja col·locades a les 18 caselles FMX
+  const fmxAssignments = (simulation.fmxAssignments ?? {}) as Record<string, unknown>;
+  const fmxCount = Object.keys(fmxAssignments).length;
+
   useEffect(() => {
     if (currentPhase === 'debriefing') {
       navigate('/debriefing');
@@ -132,6 +142,31 @@ export const SimulationLayout: React.FC = () => {
               </div>
             )}
             
+            <button
+              type="button"
+              onClick={() => setShowOdontogram(true)}
+              title="Obrir odontograma FDI interactiu"
+              aria-label={t('sim.odontogram')}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-lg transition-colors border border-slate-700/50"
+            >
+              <ScanLine className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+              <span className="text-xs hidden md:inline">{t('sim.odontogram')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowFmxMount(true)}
+              title="Obrir sèrie radiogràfica completa FMX (18 plaques)"
+              aria-label={`${t('sim.fmx')} (${fmxCount}/18)`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-lg transition-colors border border-slate-700/50"
+            >
+              <LayoutGrid className="w-3.5 h-3.5 text-teal-300" aria-hidden="true" />
+              <span className="text-xs hidden md:inline">{t('sim.fmx')}</span>
+              <span className="text-[11px] font-mono tabular-nums text-slate-400">
+                {fmxCount}/18
+              </span>
+            </button>
+
             <button
               onClick={handleToggleStats}
               className="p-1.5 bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white rounded-lg transition-colors border border-slate-700/50"
@@ -382,6 +417,10 @@ export const SimulationLayout: React.FC = () => {
       {criticalErrors.length > 0 && !isFiring && (
         <ErrorOverlay errors={criticalErrors} />
       )}
+
+      {/* ODONTOGRAMA FDI I SÈRIE FMX (18 PLAQUES) — Bloc 7 */}
+      <OdontogramModal open={showOdontogram} onClose={() => setShowOdontogram(false)} />
+      <FMXMountModal open={showFmxMount} onClose={() => setShowFmxMount(false)} />
     </div>
   );
 };

@@ -120,6 +120,9 @@ export default defineConfig({
           three: ['three'],
           react: ['react', 'react-dom', 'react-router-dom'],
           vendor: ['zustand', 'dexie', 'i18next'],
+          // jsPDF només cal en exportar el debriefing: chunk propi (>500 kB)
+          // perquè no penalitzi la càrrega inicial de la PWA.
+          'vendor-pdf': ['jspdf'],
         },
       },
     },

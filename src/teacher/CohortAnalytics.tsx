@@ -2,17 +2,34 @@
  * Analítica de cohort amb gràfics (simulats amb divs, sense Recharts)
  * Mostra tendències, errors freqüents i distribució de notes
  */
-import React from 'react';
+import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useTeacherStore } from './hooks/useTeacherStore';
 import { BarChart3, TrendingUp, AlertTriangle, Target, Shield, Award } from 'lucide-react';
+import { ErrorTrendsChart } from './components/ErrorTrendsChart';
+import { StudentStudyGuide } from './components/StudentStudyGuide';
+import { buildStudentComparisons } from './utils/errorTrends';
 
 export const CohortAnalytics: React.FC = () => {
+  const { t } = useTranslation();
   const getCohortStatistics = useTeacherStore((s) => s.getCohortStatistics);
+  const getFilteredSessions = useTeacherStore((s) => s.getFilteredSessions);
   const selectedCohortId = useTeacherStore((s) => s.selectedCohortId);
   const cohorts = useTeacherStore((s) => s.cohorts);
+  const [selectedStudentName, setSelectedStudentName] = useState<string | null>(null);
 
   const stats = getCohortStatistics(selectedCohortId || undefined);
+  const sessions = getFilteredSessions();
   const currentCohort = cohorts.find((c) => c.id === selectedCohortId);
+
+  const comparisons = useMemo(() => buildStudentComparisons(sessions), [sessions]);
+
+  const trendSessions = useMemo(() => {
+    if (!selectedStudentName) return sessions;
+    return sessions.filter(
+      (s) => s.studentName.trim().toLowerCase() === selectedStudentName.trim().toLowerCase()
+    );
+  }, [sessions, selectedStudentName]);
 
   if (stats.totalSessions === 0) {
     return (
@@ -20,9 +37,11 @@ export const CohortAnalytics: React.FC = () => {
         <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
           <BarChart3 className="w-10 h-10 text-slate-400" />
         </div>
-        <h2 className="text-2xl font-bold text-slate-800 mb-2">Sense dades per analitzar</h2>
-        <p className="text-slate-600">
-          Importa algunes sessions d'alumnes per veure l'analítica de la cohort.
+        <h2 className="text-2xl font-bold text-slate-800 dark:text-white mb-2">
+          {t('analytics.noDataTitle')}
+        </h2>
+        <p className="text-slate-600 dark:text-slate-400">
+          {t('analytics.noDataDesc')}
         </p>
       </div>
     );
@@ -31,10 +50,12 @@ export const CohortAnalytics: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold text-slate-800 mb-2">Analítica de Cohort</h1>
-        <p className="text-slate-600">
-          {currentCohort?.name || 'Totes les cohorts'} · {stats.totalSessions} sessions de{' '}
-          {stats.totalStudents} alumnes
+        <h1 className="text-3xl font-bold text-slate-800 dark:text-white mb-2">
+          {t('analytics.title')}
+        </h1>
+        <p className="text-slate-600 dark:text-slate-400">
+          {currentCohort?.name || t('teacher.allCohorts')} · {stats.totalSessions}{' '}
+          {t('analytics.sessionsOf')} {stats.totalStudents} {t('analytics.students')}
         </p>
       </div>
 
@@ -42,29 +63,42 @@ export const CohortAnalytics: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <MetricCard
           icon={<Target className="w-6 h-6 text-emerald-600" />}
-          label="RA5 - Tècnica radiogràfica"
+          label={t('analytics.ra5Title')}
           value={stats.averageRA5}
-          subtitle="Precisió geomètrica + Qualitat imatge"
+          subtitle={t('analytics.ra5Sub')}
         />
         <MetricCard
           icon={<Shield className="w-6 h-6 text-amber-600" />}
-          label="RA6 - Radioprotecció"
+          label={t('analytics.ra6Title')}
           value={stats.averageRA6}
-          subtitle="Seguretat del pacient i operador"
+          subtitle={t('analytics.ra6Sub')}
         />
         <MetricCard
           icon={<Award className="w-6 h-6 text-blue-600" />}
-          label="Taxa d'aprovats"
+          label={t('analytics.passRate')}
           value={stats.passRate}
-          subtitle={`${Math.round((stats.passRate * stats.totalSessions) / 100)} de ${stats.totalSessions} sessions`}
+          subtitle={`${Math.round((stats.passRate * stats.totalSessions) / 100)} / ${stats.totalSessions}`}
         />
       </div>
+
+      {/* Evolució temporal dels errors freqüents */}
+      <ErrorTrendsChart
+        sessions={trendSessions}
+        selectedStudentName={selectedStudentName}
+      />
+
+      {/* Guia d'estudi i comparativa per alumne */}
+      <StudentStudyGuide
+        comparisons={comparisons}
+        selectedStudentName={selectedStudentName}
+        onSelectStudent={setSelectedStudentName}
+      />
 
       {/* Anàlisi d'errors (el més important pedagògicament) */}
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
         <div className="flex items-center gap-2 mb-4">
           <AlertTriangle className="w-5 h-5 text-amber-600" />
-          <h2 className="text-xl font-bold text-slate-800">Anàlisi pedagògica d'errors</h2>
+          <h2 className="text-xl font-bold text-slate-800">{t('analytics.pedagogicalErrors')}</h2>
         </div>
         <p className="text-sm text-slate-600 mb-6">
           Errors més freqüents que cal reforçar a classe segons les dades de la cohort.
@@ -123,7 +157,7 @@ export const CohortAnalytics: React.FC = () => {
               </div>
               <div className="bg-white rounded-md p-3 border border-slate-100">
                 <p className="text-sm text-slate-700">
-                  <strong>💡 Recomanació docent:</strong>{' '}
+                  <strong>{t('analytics.recommendation')}</strong>{' '}
                   {getPedagogicalRecommendation(error.error)}
                 </p>
               </div>
@@ -138,7 +172,7 @@ export const CohortAnalytics: React.FC = () => {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp className="w-5 h-5 text-blue-600" />
-            <h2 className="text-lg font-bold text-slate-800">Distribució de qualificacions</h2>
+            <h2 className="text-lg font-bold text-slate-800">{t('analytics.gradeDistribution')}</h2>
           </div>
           <div className="space-y-3">
             {stats.gradeDistribution.map((item) => {
@@ -167,7 +201,7 @@ export const CohortAnalytics: React.FC = () => {
         <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
           <div className="flex items-center gap-2 mb-4">
             <Award className="w-5 h-5 text-purple-600" />
-            <h2 className="text-lg font-bold text-slate-800">Progressió per nivell</h2>
+            <h2 className="text-lg font-bold text-slate-800">{t('analytics.levelDistribution')}</h2>
           </div>
           <div className="space-y-3">
             {stats.levelDistribution.map((item) => {
@@ -203,7 +237,7 @@ export const CohortAnalytics: React.FC = () => {
       {/* Conclusions automàtiques */}
       <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl border border-blue-200 p-6">
         <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
-          📊 Conclusions pedagògiques
+          {t('analytics.conclusions')}
         </h2>
         <div className="space-y-3 text-sm text-slate-700">
           <Conclusion

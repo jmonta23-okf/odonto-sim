@@ -1,7 +1,7 @@
 /**
  * i18n.test.ts
  * Paritat honesta de claus entre `ca`, `es` i `en`: mateix conjunt exacte
- * de claus (les 92 del català) i cap valor buit.
+ * de claus (les 133 del català) i cap valor buit.
  *
  * © ODONTO-SIM v1.0 - Josep Montañà Piqué · GPL-3.0
  */
@@ -20,8 +20,8 @@ function dict(lang: (typeof LANGS)[number]): Record<string, string> {
 }
 
 describe('i18n · paritat de claus', () => {
-  it('el català és l\'idioma complet amb 92 claus', () => {
-    expect(Object.keys(dict('ca'))).toHaveLength(92);
+  it('el català és l\'idioma complet amb 133 claus', () => {
+    expect(Object.keys(dict('ca'))).toHaveLength(133);
   });
 
   it('es i en tenen exactament el mateix conjunt de claus que ca', () => {

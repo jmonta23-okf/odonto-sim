@@ -210,6 +210,8 @@ export interface Tooth {
   /** Condicions clíniques */
   pathology?: Pathology;
   restoration?: Restoration;
+  /** Tractament endodòntic (conductes obturats amb gutaperxa) */
+  endodontic?: boolean;
 }
 
 export interface Pathology {
@@ -245,6 +247,7 @@ export interface PatientAvatar {
   type: PatientType;
   age: number;
   name: string; // Fictici
+  sex?: 'M' | 'F';
   
   /** Anatomia dental completa (32 dents adultes o variable) */
   teeth: Tooth[];
@@ -374,6 +377,21 @@ export interface CriticalError {
 // IMATGE RADIOLÒGICA GENERADA
 // ============================================================
 
+export type DiagnosticZoneCategory = 'caries' | 'lesion' | 'bone_loss' | 'restoration';
+
+export interface DiagnosticZone {
+  id: string;
+  category: DiagnosticZoneCategory;
+  toothFdi: string;
+  label: string;
+  description: string;
+  /** Coordenades normalitzades [0..1] sobre la imatge generada */
+  x: number;
+  y: number;
+  /** Radi d'acceptació normalitzat respecte l'amplada/alçada mitjana */
+  radius: number;
+}
+
 export interface RadiographicImage {
   id: string;
   sessionId: string;
@@ -409,6 +427,13 @@ export interface RadiographicImage {
     overallScore: number; // 0-100
     diagnosticAdequacy: 'apt' | 'limited' | 'not_apt';
   };
+
+  /** Zones diagnòstiques reals renderitzades (verificació interactiva al visor) */
+  diagnosticZones?: DiagnosticZone[];
+  /** Indica si s'ha aplicat artefacte real de desenfocament per moviment */
+  motionBlurApplied?: boolean;
+  /** Pèrdua òssia alveolar real (mm) reflectida a la placa */
+  boneLossMm?: number;
 }
 
 // ============================================================

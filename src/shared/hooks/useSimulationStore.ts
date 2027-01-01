@@ -23,6 +23,13 @@ import type { PreClinicalData } from '@/modules/anamnesis/PreClinicalPhase';
 import type { MissionDifficulty } from '@/types';
 import { createSandboxScenario, SANDBOX_ALIAS } from '@/data/sandboxScenario';
 import { generateRadiographicImage } from '@/modules/xray-engine/XRayEngine';
+import {
+  FMX_SLOTS,
+  getDefaultAngulationForTooth,
+  isImageCorrectForSlot,
+  resolveFmxSlotId,
+  synthesizeFmxReferenceImage,
+} from '@/modules/fmx/fmxConfig';
 
 export interface SimulationState {
   // ============================================
@@ -101,6 +108,7 @@ export interface SimulationState {
   // IMATGE GENERADA
   // ============================================
   generatedImage: RadiographicImage | null;
+  imageHistory: RadiographicImage[];
   detectedErrors: RadiographicError[];
   
   // ============================================
@@ -108,6 +116,20 @@ export interface SimulationState {
   // ============================================
   analytics: LearningAnalytics | null;
   showIdealBeam: boolean;
+  selfEvaluations: Record<string, { verdict: 'apt' | 'limited' | 'not_apt'; correct: boolean; reason?: string }>;
+  diagnosticScores: Record<string, { hits: number; misses: number; falsePositives: number; totalZones: number; accuracy: number; normalConfirmed?: boolean }>;
+
+  // ============================================
+  // SÈRIE RADIOGRÀFICA COMPLETA (FMX · 18 PLAQUES)
+  // ============================================
+  fmxAssignments: Record<string, RadiographicImage>;
+  fmxReferenceIds: Record<string, boolean>;
+  fmxCheckResult: {
+    checked: boolean;
+    correctCount: number;
+    wrongSlotIds: string[];
+    totalFilled: number;
+  } | null;
   
   // ============================================
   // ACCIONS
@@ -134,10 +156,25 @@ export interface SimulationState {
   
   setRadioprotection: (checklist: Partial<RadioprotectionChecklist>) => void;
   addCriticalError: (error: string) => void;
+  removeCriticalError: (error: string) => void;
   clearCriticalErrors: () => void;
   
   setShowIdealBeam: (show: boolean) => void;
   setAnalytics: (analytics: LearningAnalytics) => void;
+  saveSelfEvaluation: (imageId: string, verdict: 'apt' | 'limited' | 'not_apt', correct: boolean, reason?: string) => void;
+  saveDiagnosticScore: (
+    imageId: string,
+    score: { hits: number; misses: number; falsePositives: number; totalZones: number; accuracy: number; normalConfirmed?: boolean }
+  ) => void;
+
+  // Accions FMX i Odontograma (Bloc 7)
+  swapFmxSlots: (slotA: string, slotB: string) => void;
+  shuffleFmxSlots: () => void;
+  autoOrderFmxSlots: () => void;
+  checkFmxMounting: () => void;
+  fillMissingFmxSlots: () => void;
+  openImageInViewer: (image: RadiographicImage) => void;
+  setActiveTargetTooth: (fdi: string, technique?: RadiographicTechnique) => void;
   
   resetSimulation: () => void;
 }
@@ -204,10 +241,16 @@ const initialState = {
   criticalErrors: [] as string[],
   
   generatedImage: null as RadiographicImage | null,
+  imageHistory: [] as RadiographicImage[],
   detectedErrors: [] as RadiographicError[],
   
   analytics: null as LearningAnalytics | null,
   showIdealBeam: false,
+  selfEvaluations: {} as Record<string, { verdict: 'apt' | 'limited' | 'not_apt'; correct: boolean; reason?: string }>,
+  diagnosticScores: {} as Record<string, { hits: number; misses: number; falsePositives: number; totalZones: number; accuracy: number; normalConfirmed?: boolean }>,
+  fmxAssignments: {} as Record<string, RadiographicImage>,
+  fmxReferenceIds: {} as Record<string, boolean>,
+  fmxCheckResult: null as SimulationState['fmxCheckResult'],
 };
 
 export const useSimulationStore = create<SimulationState>((set, get) => ({
@@ -248,6 +291,7 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
       currentScenario: scenario,
       patient: scenario.patient,
       xrayUnit: scenario.xrayUnit,
+      simulationMode: scenario.simulationMode,
       isRunning: true,
       startTime: new Date(),
       currentPhase: 'preparation',
@@ -266,7 +310,13 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
       radioprotection: { ...initialState.radioprotection },
       criticalErrors: [],
       generatedImage: null,
+      imageHistory: [],
       detectedErrors: [],
+      selfEvaluations: {},
+      diagnosticScores: {},
+      fmxAssignments: {},
+      fmxReferenceIds: {},
+      fmxCheckResult: null,
       preClinicalData: null,
     });
   },
@@ -305,6 +355,7 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
       radioprotection: { ...initialState.radioprotection },
       criticalErrors: [],
       generatedImage: null,
+      imageHistory: [],
       detectedErrors: [],
       // Fase pre-clínica omesa: no hi ha dades pre-clíniques (simulationOnly)
       preClinicalData: null,
@@ -316,6 +367,11 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
       },
       analytics: null,
       showIdealBeam: false,
+      selfEvaluations: {},
+      diagnosticScores: {},
+      fmxAssignments: {},
+      fmxReferenceIds: {},
+      fmxCheckResult: null,
     });
   },
   
@@ -401,11 +457,25 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
     await new Promise(resolve => setTimeout(resolve, 1500));
 
     try {
-      const image = await generateRadiographicImage(state);
+      const image = await generateRadiographicImage(state, state.patientComfort);
+      const current = get();
+      const nextHistory = [...current.imageHistory, image].slice(-6);
+      const slotId = resolveFmxSlotId(image.metadata.tooth, image.metadata.technique);
+      const nextAssignments = slotId
+        ? { ...current.fmxAssignments, [slotId]: image }
+        : current.fmxAssignments;
+      const nextRefs = { ...current.fmxReferenceIds };
+      if (slotId) {
+        delete nextRefs[slotId];
+      }
 
       set({
         generatedImage: image,
+        imageHistory: nextHistory,
         detectedErrors: image.detectedErrors,
+        fmxAssignments: nextAssignments,
+        fmxReferenceIds: nextRefs,
+        fmxCheckResult: null,
         isFiring: false,
       });
     } catch (error) {
@@ -417,26 +487,56 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
   // ============================================
   // RADIOPROTECTION
   // ============================================
-  setRadioprotection: (checklist) => set({
-    radioprotection: {
-      ...get().radioprotection,
+  setRadioprotection: (checklist) => {
+    const prev = get();
+    const nextChecklist: RadioprotectionChecklist = {
+      ...prev.radioprotection,
       patientProtection: {
-        ...get().radioprotection.patientProtection,
+        ...prev.radioprotection.patientProtection,
         ...checklist.patientProtection,
       },
       operatorProtection: {
-        ...get().radioprotection.operatorProtection,
+        ...prev.radioprotection.operatorProtection,
         ...checklist.operatorProtection,
       },
       environmentalSafety: {
-        ...get().radioprotection.environmentalSafety,
+        ...prev.radioprotection.environmentalSafety,
         ...checklist.environmentalSafety,
       },
+    };
+
+    let nextErrors = prev.criticalErrors;
+    if (nextChecklist.operatorProtection.inSafeZone) {
+      nextErrors = nextErrors.filter(
+        (err) =>
+          !err.toLowerCase().includes('zona segura') &&
+          !err.toLowerCase().includes('zona calenta') &&
+          !err.toLowerCase().includes("exposició de l'operador")
+      );
     }
-  }),
+    if (
+      nextChecklist.patientProtection.leadApronPlaced &&
+      nextChecklist.patientProtection.thyroidCollarPlaced
+    ) {
+      nextErrors = nextErrors.filter(
+        (err) => !err.toLowerCase().includes('protecció radiològica completa')
+      );
+    }
+
+    set({
+      radioprotection: nextChecklist,
+      criticalErrors: nextErrors,
+    });
+  },
   
-  addCriticalError: (error) => set({
-    criticalErrors: [...get().criticalErrors, error]
+  addCriticalError: (error) => {
+    const current = get().criticalErrors;
+    if (current.includes(error)) return;
+    set({ criticalErrors: [...current, error] });
+  },
+
+  removeCriticalError: (error) => set({
+    criticalErrors: get().criticalErrors.filter((e) => e !== error),
   }),
   
   clearCriticalErrors: () => set({ criticalErrors: [] }),
@@ -447,6 +547,199 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
   setShowIdealBeam: (show) => set({ showIdealBeam: show }),
   
   setAnalytics: (analytics) => set({ analytics }),
+
+  saveSelfEvaluation: (imageId, verdict, correct, reason) =>
+    set({
+      selfEvaluations: {
+        ...get().selfEvaluations,
+        [imageId]: { verdict, correct, reason },
+      },
+    }),
+
+  saveDiagnosticScore: (imageId, score) =>
+    set({
+      diagnosticScores: {
+        ...get().diagnosticScores,
+        [imageId]: score,
+      },
+    }),
+
+  // ============================================
+  // SÈRIE FMX (18 PLAQUES) I ODONTOGRAMA
+  // ============================================
+  swapFmxSlots: (slotA, slotB) => {
+    if (slotA === slotB) return;
+    const { fmxAssignments, fmxReferenceIds } = get();
+    const nextA = { ...fmxAssignments };
+    const nextR = { ...fmxReferenceIds };
+    const imgA = fmxAssignments[slotA];
+    const imgB = fmxAssignments[slotB];
+    const refA = Boolean(fmxReferenceIds[slotA]);
+    const refB = Boolean(fmxReferenceIds[slotB]);
+
+    if (imgB) {
+      nextA[slotA] = imgB;
+      if (refB) nextR[slotA] = true;
+      else delete nextR[slotA];
+    } else {
+      delete nextA[slotA];
+      delete nextR[slotA];
+    }
+
+    if (imgA) {
+      nextA[slotB] = imgA;
+      if (refA) nextR[slotB] = true;
+      else delete nextR[slotB];
+    } else {
+      delete nextA[slotB];
+      delete nextR[slotB];
+    }
+
+    set({ fmxAssignments: nextA, fmxReferenceIds: nextR, fmxCheckResult: null });
+  },
+
+  shuffleFmxSlots: () => {
+    const { fmxAssignments, fmxReferenceIds } = get();
+    const entries = Object.entries(fmxAssignments);
+    if (entries.length < 2) return;
+    const slotIds = entries.map(([id]) => id);
+    const items = entries.map(([id, image]) => ({
+      image,
+      isRef: Boolean(fmxReferenceIds[id]),
+    }));
+
+    // Mescla determinista estil Fisher-Yates assegurant que almenys alguna placa canvia de lloc
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    if (entries.every(([id], idx) => items[idx].image.id === fmxAssignments[id]?.id)) {
+      const first = items.shift();
+      if (first) items.push(first);
+    }
+
+    const nextA: Record<string, RadiographicImage> = {};
+    const nextR: Record<string, boolean> = {};
+    slotIds.forEach((slotId, idx) => {
+      nextA[slotId] = items[idx].image;
+      if (items[idx].isRef) nextR[slotId] = true;
+    });
+
+    set({ fmxAssignments: nextA, fmxReferenceIds: nextR, fmxCheckResult: null });
+  },
+
+  autoOrderFmxSlots: () => {
+    const { fmxAssignments, fmxReferenceIds } = get();
+    const nextA: Record<string, RadiographicImage> = {};
+    const nextR: Record<string, boolean> = {};
+    const leftovers: Array<{ image: RadiographicImage; isRef: boolean }> = [];
+
+    for (const [slotId, image] of Object.entries(fmxAssignments)) {
+      const ideal = resolveFmxSlotId(image.metadata.tooth, image.metadata.technique);
+      const isRef = Boolean(fmxReferenceIds[slotId]);
+      if (ideal && !nextA[ideal]) {
+        nextA[ideal] = image;
+        if (isRef) nextR[ideal] = true;
+      } else {
+        leftovers.push({ image, isRef });
+      }
+    }
+
+    for (const item of leftovers) {
+      const freeSlot = FMX_SLOTS.find((s) => !nextA[s.id]);
+      if (freeSlot) {
+        nextA[freeSlot.id] = item.image;
+        if (item.isRef) nextR[freeSlot.id] = true;
+      }
+    }
+
+    set({ fmxAssignments: nextA, fmxReferenceIds: nextR, fmxCheckResult: null });
+  },
+
+  checkFmxMounting: () => {
+    const { fmxAssignments } = get();
+    const wrongSlotIds: string[] = [];
+    let correctCount = 0;
+    let totalFilled = 0;
+
+    for (const slot of FMX_SLOTS) {
+      const img = fmxAssignments[slot.id];
+      if (!img) continue;
+      totalFilled++;
+      if (isImageCorrectForSlot(img, slot)) {
+        correctCount++;
+      } else {
+        wrongSlotIds.push(slot.id);
+      }
+    }
+
+    set({
+      fmxCheckResult: {
+        checked: true,
+        correctCount,
+        wrongSlotIds,
+        totalFilled,
+      },
+    });
+  },
+
+  fillMissingFmxSlots: () => {
+    const { patient, currentSessionId, fmxAssignments, fmxReferenceIds } = get();
+    if (!patient) return;
+    const nextA = { ...fmxAssignments };
+    const nextR = { ...fmxReferenceIds };
+    const sessId = currentSessionId || `session_${Date.now()}`;
+
+    for (const slot of FMX_SLOTS) {
+      if (!nextA[slot.id]) {
+        nextA[slot.id] = synthesizeFmxReferenceImage(slot, patient, sessId);
+        nextR[slot.id] = true;
+      }
+    }
+
+    set({ fmxAssignments: nextA, fmxReferenceIds: nextR, fmxCheckResult: null });
+  },
+
+  openImageInViewer: (image) => {
+    set({
+      generatedImage: image,
+      detectedErrors: image.detectedErrors,
+      currentPhase: 'image',
+    });
+  },
+
+  setActiveTargetTooth: (fdi, techniqueOverride) => {
+    const { scenario, technique } = get();
+    if (!scenario) return;
+    const nextTechnique = techniqueOverride ?? technique;
+    const defaults = getDefaultAngulationForTooth(fdi, nextTechnique);
+    const requestType =
+      nextTechnique === RadiographicTechnique.Bitewing ? 'bitewing' : 'periapical';
+    const nextScenario: ClinicalScenario = {
+      ...scenario,
+      clinicalRequest: {
+        ...scenario.clinicalRequest,
+        tooth: fdi,
+        type: requestType,
+        region: defaults.region,
+      },
+      optimalSettings: {
+        ...scenario.optimalSettings,
+        technique: nextTechnique,
+        angulation: {
+          vertical: defaults.vertical,
+          horizontal: defaults.horizontal,
+        },
+      },
+    };
+    set({
+      scenario: nextScenario,
+      currentScenario: nextScenario,
+      technique: nextTechnique,
+      receptorPlaced: false,
+      currentPhase: 'positioning',
+    });
+  },
   
   // ============================================
   // RESET (Preserva la identitat de l'estudiant)

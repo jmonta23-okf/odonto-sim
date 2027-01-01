@@ -76,7 +76,8 @@ function hashScenarioSeed(text: string): number {
  * mitjançant ray tracing ortogonal simplificat
  */
 export async function generateRadiographicImage(
-  state: SimulationState
+  state: SimulationState,
+  patientComfort?: number
 ): Promise<RadiographicImage> {
   const {
     scenario,
@@ -147,8 +148,22 @@ export async function generateRadiographicImage(
 
   const toothCode = scenario.clinicalRequest.tooth || '1.6';
   const targetTooth = patient.teeth.find((t) => t.fdiCode === toothCode);
+  const toothInterventions = patient.teeth
+    .filter((t) => t.restoration || t.endodontic)
+    .map((t) => ({
+      fdi: t.fdiCode,
+      restorationType: t.restoration?.type,
+      endodontic: Boolean(t.endodontic),
+    }));
 
-  const { pixelData } = synthesizeRadiograph({
+  // Artefacte real de moviment quan el confort del pacient és baix
+  const comfort = typeof patientComfort === 'number' ? patientComfort : 100;
+  const motionAmount = comfort < 65 ? Math.min(1, (65 - comfort) / 45) : 0;
+  if (motionAmount > 0.15) {
+    detectedErrors.push(RadiographicError.Motion);
+  }
+
+  const synth = synthesizeRadiograph({
     width: imageWidth,
     height: imageHeight,
     tooth: toothCode,
@@ -161,9 +176,15 @@ export async function generateRadiographicImage(
     exposureRatio,
     receptorTolerance,
     hasRestoration: Boolean(targetTooth?.restoration),
+    toothInterventions,
+    boneLossMm: patient.bone?.boneLoss ?? 0,
+    trabecularDensity: patient.bone?.trabecularDensity ?? 0.75,
+    corticalThickness: patient.bone?.corticalThickness ?? 0.5,
+    motionAmount,
     findings: (scenario.hiddenFindings ?? []).map((f) => ({ type: f.type, size: f.size })),
     seed: hashScenarioSeed(`${scenario.id}|${toothCode}|${angulation.vertical}|${angulation.horizontal}|${exposureSettings.kV}|${exposureSettings.mA}|${exposureSettings.time}`),
   });
+  const { pixelData } = synth;
 
   // ========================================
   // 3. AVALUACIÓ DE QUALITAT DIAGNÒSTICA
@@ -208,6 +229,9 @@ export async function generateRadiographicImage(
       overallScore: qualityScore,
       diagnosticAdequacy,
     },
+    diagnosticZones: synth.diagnosticZones,
+    motionBlurApplied: synth.motionBlurApplied,
+    boneLossMm: synth.boneLossMm,
   };
   
   return image;
@@ -230,6 +254,7 @@ function calculateQualityScore(
   if (errors.includes(RadiographicError.ConeCut)) score -= 35;
   if (errors.includes(RadiographicError.Underexposure)) score -= 25;
   if (errors.includes(RadiographicError.Overexposure)) score -= 20;
+  if (errors.includes(RadiographicError.Motion)) score -= 25;
   
   // Penalitzacions progressives per desviació
   score -= Math.abs(verticalError) * 2;

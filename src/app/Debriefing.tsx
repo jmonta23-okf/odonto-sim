@@ -17,13 +17,17 @@ import { OPTIMAL_ANGULATIONS } from '@/modules/xray-engine/XRayEngine';
 import { 
   Award, CheckCircle2, XCircle, AlertTriangle, 
   Target, Shield, Zap, Clock, ArrowLeft, Download,
-  TrendingUp, BookOpen, FileJson
+  TrendingUp, BookOpen, FileJson, RotateCcw, Lightbulb
 } from 'lucide-react';
 import { clinicalAudio } from '@/shared/utils/ClinicalAudio';
 import { downloadMetricsJSON, MAX_REFLECTION_LENGTH } from '@/shared/utils/exportMetrics';
+import { exportDebriefingPDF } from '@/shared/utils/exportPdf';
+import { renderRadiographicImage } from '@/modules/xray-engine/ImageRenderer';
+import type { RadiographicImage } from '@/types';
 import { computeScore, scorePreClinical, scoreRadioprotection } from '@/shared/utils/scoring';
 import { saveCompletedSession } from '@/data/studentProgress';
 import { SafetyBanner } from '@/shared/components/SafetyBanner';
+import { InlineNotice, NoticeTone } from '@/shared/components/InlineNotice';
 
 export const Debriefing: React.FC = () => {
   const navigate = useNavigate();
@@ -36,6 +40,7 @@ export const Debriefing: React.FC = () => {
     startTime,
     analytics,
     setAnalytics,
+    startSession,
     resetSimulation,
     studentName,
     preClinicalData,
@@ -255,26 +260,88 @@ export const Debriefing: React.FC = () => {
   };
   
   const handleRepeat = () => {
-    // TODO: Repetir la mateixa missió
-    navigate('/');
+    if (!scenario) {
+      resetSimulation();
+      navigate('/');
+      return;
+    }
+
+    const hadPreClinical = Boolean(preClinicalData);
+    const clonedScenario = {
+      ...scenario,
+      clinicalRequest: { ...scenario.clinicalRequest },
+      optimalSettings: {
+        ...scenario.optimalSettings,
+        angulation: { ...scenario.optimalSettings.angulation },
+        exposure: { ...scenario.optimalSettings.exposure },
+      },
+      patient: { ...scenario.patient },
+      xrayUnit: { ...scenario.xrayUnit },
+      hiddenFindings: [...scenario.hiddenFindings],
+    };
+
+    resetSimulation();
+    startSession(clonedScenario);
+    clinicalAudio.play('panel-button');
+    navigate(hadPreClinical ? '/preclinical' : '/simulation');
   };
   
   // Opcions d'exportació (RGPD): pseudonimitzat per defecte (codi/àlies) + reflexió metacognitiva
   const [anonymized, setAnonymized] = useState(true);
   const [reflection, setReflection] = useState('');
+  const [exportNotice, setExportNotice] = useState<{ tone: NoticeTone; text: string } | null>(null);
+  const [isExportingPDF, setIsExportingPDF] = useState(false);
 
   const handleExportPDF = () => {
-    // TODO: Generar PDF amb jsPDF
-    alert('Funcionalitat d\'exportació PDF en desenvolupament');
+    if (!computedAnalytics || !scenario || !generatedImage) {
+      setExportNotice({ tone: 'warning', text: 'No hi ha dades suficients per generar l\'informe PDF.' });
+      return;
+    }
+
+    setIsExportingPDF(true);
+    setExportNotice(null);
+    try {
+      const fileName = exportDebriefingPDF({
+        studentName: studentName || 'ESTUDIANT',
+        anonymized,
+        scenario,
+        generatedImage,
+        analytics: {
+          overall: computedAnalytics.overall,
+          grade: computedAnalytics.grade,
+          passed: computedAnalytics.scoring.passed,
+          preClinicalCompleted: computedAnalytics.preClinical.completed,
+          preClinicalScore: computedAnalytics.preClinical.score,
+          simulationScore: computedAnalytics.scoring.simulationScore,
+          radioprotection: computedAnalytics.radioprotection,
+          geometricAccuracy: {
+            score: computedAnalytics.geometricAccuracy.score,
+            vertical: computedAnalytics.geometricAccuracy.vertical,
+            horizontal: computedAnalytics.geometricAccuracy.horizontal,
+            centering: computedAnalytics.geometricAccuracy.centering,
+          },
+          imageQuality: computedAnalytics.imageQuality,
+          efficiency: computedAnalytics.efficiency,
+        },
+        reflection,
+      });
+      clinicalAudio.play('success');
+      setExportNotice({ tone: 'success', text: `Informe PDF descarregat: ${fileName}` });
+    } catch (error) {
+      console.error('Error exportant PDF:', error);
+      setExportNotice({ tone: 'error', text: "No s'ha pogut generar l'informe PDF. Torna-ho a provar." });
+    } finally {
+      setIsExportingPDF(false);
+    }
   };
   
   const handleExportJSON = () => {
     if (!analytics || !scenario) {
-      alert('No hi ha dades per exportar');
+      setExportNotice({ tone: 'warning', text: 'No hi ha dades per exportar.' });
       return;
     }
     if (!studentName) {
-      alert('Error: no s\'ha identificat l\'estudiant');
+      setExportNotice({ tone: 'error', text: "Error: no s'ha identificat l'estudiant." });
       return;
     }
     
@@ -284,9 +351,10 @@ export const Debriefing: React.FC = () => {
         reflection,
       });
       clinicalAudio.play('success');
+      setExportNotice({ tone: 'success', text: 'Fitxer JSON de mètriques descarregat correctament.' });
     } catch (error) {
       console.error('Error exportant JSON:', error);
-      alert('Error durant l\'exportació. Torna-ho a provar.');
+      setExportNotice({ tone: 'error', text: "Error durant l'exportació JSON. Torna-ho a provar." });
     }
   };
   
@@ -298,7 +366,7 @@ export const Debriefing: React.FC = () => {
   // quedar-se carregant infinitament.
   if (!scenario || !generatedImage) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center px-6">
+      <div className="min-h-screen bg-[#0D1526] flex items-center justify-center px-6">
         <div className="max-w-md bg-slate-800 border border-slate-700 rounded-xl p-8 text-center">
           <AlertTriangle className="w-16 h-16 text-yellow-400 mx-auto mb-4" />
           <h2 className="text-xl font-bold text-white mb-2">
@@ -334,7 +402,7 @@ export const Debriefing: React.FC = () => {
   
   if (!computedAnalytics) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+      <div className="min-h-screen bg-[#0D1526] flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin w-12 h-12 border-4 border-clinical-blue border-t-transparent rounded-full mx-auto mb-4" />
           <p className="text-slate-400 text-sm">Calculant avaluació...</p>
@@ -351,102 +419,105 @@ export const Debriefing: React.FC = () => {
     : 'text-red-400';
   
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 overflow-y-auto">
-      {/* ============================================ */}
-      {/* HEADER */}
-      {/* ============================================ */}
-      <header className="border-b border-slate-700/50 bg-slate-900/80 backdrop-blur-md sticky top-0 z-50">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+    <div className="min-h-screen bg-[#0D1526] text-slate-100 overflow-y-auto">
+      <header className="border-b border-slate-800 bg-[#0D1526]/95 backdrop-blur-md sticky top-0 z-50">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <button
+              type="button"
               onClick={handleBackToDashboard}
-              className="p-2 hover:bg-slate-800 rounded-lg transition-colors"
+              aria-label="Tornar a l'inici"
+              className="p-2 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
             >
-              <ArrowLeft className="w-5 h-5 text-slate-400" />
+              <ArrowLeft className="w-4 h-4 text-slate-300" />
             </button>
-            <div>
-              <h1 className="text-lg font-bold text-white">Avaluació Final</h1>
-              <p className="text-xs text-slate-400">{scenario.title}</p>
+            <div className="min-w-0">
+              <h1 className="font-display text-base font-bold text-white truncate">Avaluació final</h1>
+              <p className="text-xs text-slate-400 truncate">{scenario.title}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={handleExportJSON}
-              className="flex items-center gap-2 bg-gradient-to-r from-clinical-blue to-blue-600 hover:from-blue-500 hover:to-blue-500 px-4 py-2 rounded-lg transition-all text-xs text-white font-medium shadow-lg shadow-clinical-blue/20"
-              title="Exporta les mètriques en JSON per al Taulell de Comandament Docent"
+              className="inline-flex items-center gap-1.5 bg-[#2E5F7A] hover:bg-[#234A60] px-4 py-2 rounded-lg transition-colors text-xs text-white font-semibold whitespace-nowrap cursor-pointer"
+              title="Exporta les mètriques en JSON per al Taulell Docent"
             >
-              <FileJson className="w-4 h-4" />
-              Exportar JSON
+              <FileJson className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Exportar JSON</span>
             </button>
             <button
+              type="button"
               onClick={handleExportPDF}
-              className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg transition-colors text-xs text-white"
-              title="Exportar informe PDF (en desenvolupament)"
+              disabled={isExportingPDF}
+              className="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-60 border border-slate-700 px-3 py-2 rounded-lg transition-colors text-xs text-slate-200 font-medium whitespace-nowrap cursor-pointer"
+              title="Exportar informe PDF"
             >
-              <Download className="w-4 h-4" />
-              PDF
+              <Download className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{isExportingPDF ? 'Generant...' : 'PDF'}</span>
             </button>
           </div>
         </div>
       </header>
       
-      <main className="max-w-6xl mx-auto px-6 py-8">
+      <main className="max-w-6xl mx-auto px-6 py-8 pb-16">
+        {exportNotice && (
+          <InlineNotice
+            tone={exportNotice.tone}
+            message={exportNotice.text}
+            onDismiss={() => setExportNotice(null)}
+            className="mb-6"
+          />
+        )}
         
-        {/* ============================================ */}
-        {/* SCORE GLOBAL */}
-        {/* ============================================ */}
         <section className="mb-8">
-          <div className="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 rounded-2xl p-8 text-center relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-clinical-blue/5 to-transparent" />
+          <div className="bg-[#111A2B] border border-slate-800 rounded-2xl p-8 text-center">
+            <div className="inline-flex items-center gap-2 mb-3 text-xs font-medium text-slate-400">
+              <TrendingUp className="w-4 h-4 text-[#3C7A9C]" aria-hidden="true" />
+              <span>Resultat global de la sessió</span>
+              {computedAnalytics.overall >= 80 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1 text-teal-400 font-medium">
+                    <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                    Assoliment desbloquejat
+                  </span>
+                </>
+              )}
+            </div>
             
-            {computedAnalytics.overall >= 80 && (
-              <div className="absolute top-4 right-4 flex items-center gap-1 bg-yellow-500/20 px-3 py-1 rounded-full">
-                <Award className="w-4 h-4 text-yellow-400" />
-                <span className="text-xs font-semibold text-yellow-400">Assoliment desbloquejat!</span>
-              </div>
-            )}
+            <div className={`font-mono text-6xl font-semibold tabular-nums mb-1 ${gradeColor}`}>
+              {computedAnalytics.overall}%
+            </div>
             
-            <div className="relative z-10">
-              <div className="inline-flex items-center gap-2 mb-4">
-                <TrendingUp className="w-5 h-5 text-clinical-blue" />
-                <span className="text-xs font-semibold text-clinical-blue uppercase tracking-wide">
-                  Resultat Global
+            <div className={`font-display text-xl font-semibold mb-4 ${gradeColor}`}>
+              {overallGrade}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 mb-6 text-xs text-slate-300">
+              {computedAnalytics.preClinical.completed ? (
+                <>
+                  <span className="tabular-nums">
+                    Pre-clínica (45%): <strong className="text-white font-mono">{computedAnalytics.preClinical.score}%</strong>
+                  </span>
+                  <span aria-hidden="true" className="text-slate-600">·</span>
+                  <span className="tabular-nums">
+                    Simulació (55%): <strong className="text-white font-mono">{computedAnalytics.scoring.simulationScore}%</strong>
+                  </span>
+                </>
+              ) : (
+                <span className="px-3 py-1.5 rounded-lg bg-amber-950/50 border border-amber-800/70 text-amber-200">
+                  Nota calculada només amb la simulació (fase pre-clínica omesa: descompta el 45% de RA4/RA5.6/RA6.1/RA6.2).
                 </span>
-              </div>
-              
-              <div className={`text-6xl font-bold mb-2 ${gradeColor}`}>
-                {computedAnalytics.overall}%
-              </div>
-              
-              <div className={`text-2xl font-semibold mb-2 ${gradeColor}`}>
-                {overallGrade}
-              </div>
+              )}
+              {!computedAnalytics.scoring.passed && computedAnalytics.overall >= 50 && (
+                <span className="px-3 py-1.5 rounded-lg bg-red-950/50 border border-red-800/70 text-red-200">
+                  No aprovat: l&apos;operador no era a la zona segura durant l&apos;exposició.
+                </span>
+              )}
+            </div>
 
-              {/* Desglossament 45 % pre-clínica + 55 % simulació */}
-              <div className="flex flex-wrap items-center justify-center gap-3 mb-4 text-xs text-slate-300">
-                {computedAnalytics.preClinical.completed ? (
-                  <>
-                    <span className="px-2 py-1 rounded bg-slate-800 border border-slate-700">
-                      Pre-clínica (45 %): <strong>{computedAnalytics.preClinical.score}%</strong>
-                    </span>
-                    <span className="px-2 py-1 rounded bg-slate-800 border border-slate-700">
-                      Simulació (55 %): <strong>{computedAnalytics.scoring.simulationScore}%</strong>
-                    </span>
-                  </>
-                ) : (
-                  <span className="px-3 py-1.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300">
-                    ⚠️ Nota calculada només amb la simulació: no s'ha completat la fase pre-clínica
-                    (es descompta el 45 % de RA4/RA5.6/RA6.1/RA6.2).
-                  </span>
-                )}
-                {!computedAnalytics.scoring.passed && computedAnalytics.overall >= 50 && (
-                  <span className="px-3 py-1.5 rounded bg-red-500/15 border border-red-500/40 text-red-300">
-                    ⛔ No aprovat: l'operador no era a la zona segura durant l'exposició.
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-3 gap-4 max-w-2xl mx-auto">
+            <div className="grid grid-cols-3 gap-4 max-w-2xl mx-auto">
                 <MiniStat 
                   label="RA6 · Radioprotecció"
                   value={computedAnalytics.radioprotection.score}
@@ -464,19 +535,18 @@ export const Debriefing: React.FC = () => {
                 />
               </div>
               
-              <div className="mt-6 flex items-center justify-center gap-6 text-sm text-slate-400">
-                <span className="flex items-center gap-1">
-                  <Clock className="w-4 h-4" />
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-slate-400">
+                <span className="inline-flex items-center gap-1 tabular-nums">
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                   {computedAnalytics.efficiency.timeSpent}s
                 </span>
-                <span>•</span>
-                <span>{computedAnalytics.efficiency.attempts} intent(s)</span>
-                <span>•</span>
+                <span aria-hidden="true">·</span>
+                <span className="tabular-nums">{computedAnalytics.efficiency.attempts} intent(s)</span>
+                <span aria-hidden="true">·</span>
                 <span>Pacient: {scenario.patient.name}</span>
-                <span>•</span>
+                <span aria-hidden="true">·</span>
                 <span>{scenario.clinicalRequest.indication}</span>
               </div>
-            </div>
           </div>
         </section>
         
@@ -565,38 +635,55 @@ export const Debriefing: React.FC = () => {
         {/* ============================================ */}
         {/* QUALITAT D'IMATGE */}
         {/* ============================================ */}
-        <section className="bg-slate-800/50 border border-slate-700 rounded-xl p-6 mb-8">
+        <section className="bg-[#111A2B] border border-slate-800 rounded-2xl p-6 mb-8">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Zap className="w-5 h-5 text-yellow-400" />
+              <Zap className="w-5 h-5 text-amber-400" aria-hidden="true" />
               <h3 className="text-lg font-semibold text-white">
-                Qualitat Diagnòstica de la Imatge
+                Qualitat diagnòstica de la imatge
               </h3>
             </div>
             <ScoreBadge score={computedAnalytics.imageQuality.score} />
           </div>
           
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-            <QualityCheck label="Àpexs visibles" passed={computedAnalytics.imageQuality.apexVisibility} />
-            <QualityCheck label="Corones completes" passed={computedAnalytics.imageQuality.crownVisibility} />
-            <QualityCheck label="Espais interprox." passed={computedAnalytics.imageQuality.interproximalClarity} />
-            <QualityCheck label="Contrast adequat" passed={computedAnalytics.imageQuality.contrastAdequacy} />
-          </div>
-          
-          <div className={`p-3 rounded-lg border ${
-            computedAnalytics.imageQuality.diagnosticAdequacy === 'apt'
-              ? 'bg-green-500/10 border-green-500/30 text-green-400'
-              : computedAnalytics.imageQuality.diagnosticAdequacy === 'limited'
-                ? 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400'
-                : 'bg-red-500/10 border-red-500/30 text-red-400'
-          }`}>
-            <strong>Diagnòstic:</strong>{' '}
-            {computedAnalytics.imageQuality.diagnosticAdequacy === 'apt' 
-              ? 'APTE - La imatge permet un diagnòstic clínic vàlid'
-              : computedAnalytics.imageQuality.diagnosticAdequacy === 'limited'
-                ? 'LIMITAT - Considerar repetir amb paràmetres optimitzats'
-                : 'NO APTE - Cal repetir la presa radiogràfica'
-            }
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+            <div className="md:col-span-4 bg-black rounded-xl border border-slate-800 p-2 flex items-center justify-center">
+              <RadiographPreview image={generatedImage} />
+            </div>
+            <div className="md:col-span-8 space-y-4">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <QualityCheck label="Àpexs visibles" passed={computedAnalytics.imageQuality.apexVisibility} />
+                <QualityCheck label="Corones completes" passed={computedAnalytics.imageQuality.crownVisibility} />
+                <QualityCheck label="Espais interprox." passed={computedAnalytics.imageQuality.interproximalClarity} />
+                <QualityCheck label="Contrast adequat" passed={computedAnalytics.imageQuality.contrastAdequacy} />
+              </div>
+              
+              <div className={`p-3 rounded-lg border text-sm ${
+                computedAnalytics.imageQuality.diagnosticAdequacy === 'apt'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : computedAnalytics.imageQuality.diagnosticAdequacy === 'limited'
+                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+                    : 'bg-red-500/10 border-red-500/30 text-red-300'
+              }`}>
+                <strong>Diagnòstic:</strong>{' '}
+                {computedAnalytics.imageQuality.diagnosticAdequacy === 'apt' 
+                  ? 'APTE — la imatge permet un diagnòstic clínic vàlid.'
+                  : computedAnalytics.imageQuality.diagnosticAdequacy === 'limited'
+                    ? 'LIMITAT — considera repetir amb paràmetres optimitzats.'
+                    : 'NO APTE — cal repetir la presa radiogràfica.'
+                }
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-slate-400 tabular-nums">
+                <span>{generatedImage.metadata.exposure.kV} kV</span>
+                <span aria-hidden="true">·</span>
+                <span>{generatedImage.metadata.exposure.mA} mA</span>
+                <span aria-hidden="true">·</span>
+                <span>{generatedImage.metadata.exposure.time.toFixed(2)} s</span>
+                <span aria-hidden="true">·</span>
+                <span>Dosi est. {generatedImage.metadata.exposure.calculatedDose.toFixed(3)} mGy</span>
+              </div>
+            </div>
           </div>
         </section>
         
@@ -715,9 +802,15 @@ export const Debriefing: React.FC = () => {
                 </div>
               </div>
 
-              <p className="text-[10px] text-slate-500 mt-3">
-                📁 Nom del fitxer: <code className="bg-slate-800 px-1 py-0.5 rounded">metrics_[codi]_[data]_[hora].json</code>
-                {anonymized ? ' · anonymitzat (sense nom de l\'alumne)' : ' · amb nom de l\'alumne'}
+              <p className="text-[11px] text-slate-400 mt-3 flex flex-wrap items-center gap-1.5">
+                <FileJson className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+                <span>Nom del fitxer:</span>
+                <code className="bg-slate-800 px-1.5 py-0.5 rounded font-mono text-slate-300">
+                  metrics_[codi]_[data]_[hora].json
+                </code>
+                <span>
+                  {anonymized ? '· pseudonimitzat (sense nom de l\'alumne)' : '· amb nom de l\'alumne'}
+                </span>
               </p>
             </div>
           </div>
@@ -728,14 +821,17 @@ export const Debriefing: React.FC = () => {
         {/* ============================================ */}
         <div className="flex flex-col sm:flex-row gap-3">
           <button
+            type="button"
             onClick={handleRepeat}
-            className="flex-1 py-3 px-4 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+            className="flex-1 py-3 px-4 bg-[#2E5F7A] hover:bg-[#234A60] text-white rounded-lg font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
-            🔄 Repetir Missió
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            Repetir aquesta missió
           </button>
           <button
+            type="button"
             onClick={handleBackToDashboard}
-            className="flex-1 py-3 px-4 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-medium transition-colors flex items-center justify-center gap-2"
+            className="flex-1 py-3 px-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-lg font-medium transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             Tornar al Dashboard
           </button>
@@ -756,25 +852,48 @@ export const Debriefing: React.FC = () => {
 // SUBCOMPONENTS
 // ============================================
 
+const RadiographPreview: React.FC<{ image: RadiographicImage }> = ({ image }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    renderRadiographicImage(canvasRef.current, image, {
+      windowLevel: 132,
+      windowWidth: 236,
+      showAnnotations: false,
+      showRulers: false,
+      sharpen: 0.25,
+    });
+  }, [image]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-label="Previsualització de la radiografia obtinguda"
+      className="max-w-full max-h-[210px] w-auto h-auto rounded-lg object-contain"
+    />
+  );
+};
+
 const MiniStat: React.FC<{ label: string; value: number; icon: React.ReactNode }> = ({ label, value, icon }) => {
-  const color = value >= 80 ? 'text-green-400' : value >= 50 ? 'text-yellow-400' : 'text-red-400';
+  const color = value >= 80 ? 'text-emerald-400' : value >= 50 ? 'text-amber-400' : 'text-red-400';
   return (
     <div className="bg-slate-800/50 rounded-lg p-3">
-      <div className={`flex items-center justify-center gap-1 mb-1 ${color}`}>
+      <div className={`flex items-center justify-center gap-1.5 mb-1 ${color}`}>
         {icon}
-        <span className="text-2xl font-bold">{value}%</span>
+        <span className="font-mono text-2xl font-bold tabular-nums">{value}%</span>
       </div>
-      <div className="text-[10px] text-slate-400">{label}</div>
+      <div className="text-[11px] text-slate-400">{label}</div>
     </div>
   );
 };
 
 const ScoreBadge: React.FC<{ score: number }> = ({ score }) => {
-  const color = score >= 80 ? 'bg-green-500/20 text-green-400' 
-    : score >= 50 ? 'bg-yellow-500/20 text-yellow-400' 
-    : 'bg-red-500/20 text-red-400';
+  const color = score >= 80 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' 
+    : score >= 50 ? 'bg-amber-500/15 text-amber-300 border-amber-500/30' 
+    : 'bg-red-500/15 text-red-300 border-red-500/30';
   return (
-    <span className={`px-3 py-1 rounded-full text-sm font-bold ${color}`}>
+    <span className={`px-2.5 py-1 rounded-lg border font-mono text-sm font-bold tabular-nums ${color}`}>
       {score}%
     </span>
   );
@@ -844,12 +963,16 @@ const QualityCheck: React.FC<{ label: string; passed: boolean }> = ({ label, pas
 const Recommendation: React.FC<{ text: string; positive?: boolean }> = ({ text, positive }) => (
   <div className={`p-3 rounded-lg border ${
     positive 
-      ? 'bg-green-500/10 border-green-500/30 text-green-400'
-      : 'bg-slate-800/50 border-slate-700 text-slate-300'
+      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+      : 'bg-slate-900/50 border-slate-700 text-slate-300'
   }`}>
-    <div className="flex items-start gap-2">
-      <span className="text-lg flex-shrink-0">{positive ? '⭐' : '💡'}</span>
-      <span className="text-xs">{text}</span>
+    <div className="flex items-start gap-2.5">
+      {positive ? (
+        <Award className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+      ) : (
+        <Lightbulb className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" aria-hidden="true" />
+      )}
+      <span className="text-xs leading-relaxed">{text}</span>
     </div>
   </div>
 );
