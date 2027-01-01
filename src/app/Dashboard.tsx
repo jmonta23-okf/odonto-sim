@@ -462,7 +462,7 @@ export const Dashboard: React.FC = () => {
                 <p className="text-xs font-medium text-white/95">
                   {t('dashboard.heroCaption')}
                 </p>
-                <p className="mt-1 text-[10px] leading-tight text-white/65">
+                <p className="mt-1 text-xs leading-snug text-white/90">
                   Imatge il·lustrativa generada amb IA
                 </p>
               </div>
@@ -618,7 +618,7 @@ export const Dashboard: React.FC = () => {
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
                   Visualitza el feix guia, activa la vista anatòmica translúcida i corregeix l&apos;elongació o l&apos;escorçament en temps real.
                 </p>
-                <p className="text-[10px] leading-tight text-slate-400 dark:text-slate-500 mt-2">
+                <p className="text-xs leading-snug text-slate-600 dark:text-slate-300 mt-2">
                   Imatge il·lustrativa generada amb IA
                 </p>
               </div>
@@ -656,7 +656,7 @@ export const Dashboard: React.FC = () => {
                 <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 leading-relaxed">
                   Verifica armilla plomada, collar tiroidal i zona segura rere la mampara abans d&apos;autoritzar cada exposició.
                 </p>
-                <p className="text-[10px] leading-tight text-slate-400 dark:text-slate-500 mt-2">
+                <p className="text-xs leading-snug text-slate-600 dark:text-slate-300 mt-2">
                   Imatge il·lustrativa generada amb IA
                 </p>
               </div>

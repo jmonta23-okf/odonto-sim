@@ -39,10 +39,14 @@ const MU = {
 
 const BONE_THICKNESS = 4.2;
 const SOFT_TISSUE_THICKNESS = 8.5;
-// Escala calibrada: l'esmalt natural ha de superar el llindar de densitat alta de
-// l'histograma (195) i el metall (amalgama, titani, gutaperxa) ha de saturar a 255.
-// És la invariant que fixen els tests de contrast d'XRayEngine.test.ts.
-const A_MAX = 11.0;
+// Escala d'atenuació (valor d'AI Studio). Motiu clínic: el rang radiopac superior
+// (~195–255) queda reservat per a l'amalgama, els metalls i els implants, de
+// manera que la restauració metàl·lica es vegi clarament més blanca que l'esmalt
+// sa i no se solapin: l'esmalt (μ≈1,32) es queda a la banda de teixit dur i el
+// metall (μ≈5,2) i el titani (μ≈3,65) són els únics que arriben a la banda alta.
+// Amb un A_MAX més baix (p. ex. 11) l'esmalt saturava i deixava de distingir-se
+// de l'amalgama. Invariant que fixen els tests de contrast d'XRayEngine.test.ts.
+const A_MAX = 15.8;
 const BLACK_LIFT = 14;
 
 type ToothKind = 'incisor' | 'canine' | 'premolar' | 'molar';

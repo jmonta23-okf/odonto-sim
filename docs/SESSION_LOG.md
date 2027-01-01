@@ -226,7 +226,7 @@ Només `PatientAvatar3D` (més alçada del reposacaps i `HEAD_CENTER`/`ORAL_TARG
 ## Fase 1 de la fusió AI Studio — FMX 18 plaques, odontograma FDI, visor pro, PDF client i errorTrends (`feat/ai-studio-v2`, `3ab134c`) — 2027-01-01
 
 - **Branca:** `feat/ai-studio-v2` des de `604fa08` (`main` / v1.0.4 intactes). Primera mesura de seguretat: `/vault/ODONTO-SIM-AISTUDIO/` afegit al `.gitignore` de `/opt/data` (no estava trackejat, però sí exposat com a *untracked*).
-- **Motor radiogràfic (superset):** `RadiographSynthesizer.ts` (1211 l.: esmalt/dentina/polpa, os trabecular, PDL, implants, endodòncies, blur de moviment, `diagnosticZones`), `ImageRenderer.ts` (+LUT de diagnòstic, `computeAutoWindow`, `computeHistogramStats`, `getReceptorDimensionsMm`), `XRayEngine.ts` (`patientComfort`, error `Motion`). **Calibratge:** `A_MAX` 15,8 → **11,0** perquè l'esmalt superi el llindar 195 de l'histograma i es mantinguin els 3 tests de contrast de `XRayEngine.test.ts` (21/21 en verd).
+- **Motor radiogràfic (superset):** `RadiographSynthesizer.ts` (1211 l.: esmalt/dentina/polpa, os trabecular, PDL, implants, endodòncies, blur de moviment, `diagnosticZones`), `ImageRenderer.ts` (+LUT de diagnòstic, `computeAutoWindow`, `computeHistogramStats`, `getReceptorDimensionsMm`), `XRayEngine.ts` (`patientComfort`, error `Motion`). **Calibratge:** `A_MAX` 15,8 → **11,0** perquè l'esmalt superi el llindar 195 de l'histograma i es mantinguin els 3 tests de contrast de `XRayEngine.test.ts` (21/21 en verd). *(Revertit el mateix dia: `A_MAX` restaurat a **15,8** — vegeu l'ajust radiològic de sota.)*
 - **Visor i avaluació:** `diagnosticUtils.ts`, `ComparisonView.tsx`, `HistogramPanel.tsx`, `SelfEvaluationCard.tsx` (nous) i `ImageViewer.tsx` (539 → 1617 l.).
 - **FMX i odontograma:** `fmxConfig.ts` (18 caselles 7-4-7), `OdontogramModal.tsx`, `FMXMountModal.tsx`, accions `swapFmxSlots` / `shuffleFmxSlots` / `autoOrderFmxSlots` / `checkFmxMounting` / `fillMissingFmxSlots` / `openImageInViewer` / `setActiveTargetTooth` al store, botons a la barra de `SimulationLayout.tsx`.
 - **PDF 100 % client:** `exportPdf.ts` amb `jsPDF@4.2.1` (única dependència nova, chunk `vendor-pdf`), integrat a `Debriefing.tsx`; **pseudonimització per defecte** (`Pacient simulat`, `Codi: …`).
@@ -265,3 +265,15 @@ Només `PatientAvatar3D` (més alçada del reposacaps i `HEAD_CENTER`/`ORAL_TARG
 
 #### Verificació
 - `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 23 fitxers / 284 verds · `build` OK (`dist/` 3,0 MB, 23 fitxers precachejats amb els 3 `.webp`).
+
+---
+
+## Ajust radiològic — `A_MAX = 15.8` i contrast esmalt vs amalgama (`feat/ai-studio-v2`) — 2027-01-01
+
+- **`RadiographSynthesizer.ts`:** `A_MAX` restaurat a **15,8** (valor d'AI Studio) amb comentari clínic: el rang radiopac superior (~195–255) queda reservat per a **amalgama, metalls i implants**; l'esmalt (μ≈1,32) es queda a la banda de teixit dur i no se solapa amb la restauració metàl·lica (μ≈5,2). Amb `A_MAX = 11` l'esmalt saturava.
+- **`XRayEngine.test.ts`:** els 3 llindars que assumien la saturació de l'esmalt (brightFraction > 0,02 / > 0,03 / > 0,1) s'han substituït per comprovacions fidels a la corba 15,8 — `stats.max > 185`, `s.max ≤ 195` (esmalt mai saturat), `darkFraction > 0,05`, `mean < 150` al tall de con — mantenint `stdDev > 40` com a garantia de contrast real (mai gris pla).
+- **Test clínic nou (22è):** presa òptima sense restauració vs la mateixa amb `hasRestoration: true`; la finestra de la zona `restoration` (amalgama 1.6) dona **255** de mitjana, mentre l'esmalt sa a la mateixa finestra dona **163,6** (màx 177): diferència > 60 nivells, `brightFraction` 0 → 0,026 i `max` 195 → 255.
+- **Dashboard:** el peu «Imatge il·lustrativa generada amb IA» pujat de 10 px a **`text-xs` (12 px)** amb contrast AA (`text-white/90` al hero, `text-slate-600 dark:text-slate-300` a les targetes).
+
+#### Verificació
+- `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 23 fitxers / **285** verds · `build` OK (`dist/` 3,0 MB, 23 fitxers precachejats, sense `'/index.html'` ni `'/_headers'`).

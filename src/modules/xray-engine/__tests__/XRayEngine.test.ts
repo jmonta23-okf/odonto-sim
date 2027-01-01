@@ -125,10 +125,13 @@ describe('detecció d\'errors geomètrics i d\'exposició', () => {
     expect(image.quality.diagnosticAdequacy).toBe('apt');
     expect(image.quality.overallScore).toBe(100);
     expect(image.pixelData).toHaveLength(image.width * image.height);
-    // La imatge no pot ser un gris pla: contrast real d'anatomia dental
+    // La imatge no pot ser un gris pla: contrast real d'anatomia dental.
+    // Amb A_MAX = 15,8 el rang radiopac superior (>195) és exclusiu d'amalgama,
+    // metalls i implants: una presa sana sense restauració dona brightFraction = 0.
+    // Per això el contrast es comprova per l'amplitud de l'histograma (fosc → esmalt).
     const stats = computeHistogramStats(image.pixelData);
     expect(stats.stdDev).toBeGreaterThan(40);
-    expect(stats.brightFraction).toBeGreaterThan(0.02);
+    expect(stats.max).toBeGreaterThan(185); // l'esmalt hi és, sense arribar a la banda metàl·lica
     expect(stats.darkFraction).toBeGreaterThan(0.05);
   });
 
@@ -253,10 +256,12 @@ describe('síntesi radiogràfica realista (v1.1)', () => {
   it('la periapical òptima té anatomia: foscos, grisos i blancs (mai gris pla)', () => {
     const img = synthesizeRadiograph(SYNTH_BASE);
     const s = img.stats;
-    expect(s.stdDev).toBeGreaterThan(45);
+    // Corba A_MAX = 15,8: esmalt sa fins a ~195 (sd ≈ 44); la banda >195 queda
+    // reservada per a amalgama/metalls, així que no s'exigeix brightFraction.
+    expect(s.stdDev).toBeGreaterThan(40);
     expect(s.darkFraction).toBeGreaterThan(0.05);
-    expect(s.brightFraction).toBeGreaterThan(0.03);
-    expect(s.max).toBeGreaterThan(210);
+    expect(s.max).toBeGreaterThan(185);
+    expect(s.max).toBeLessThanOrEqual(195); // esmalt mai saturat de blanc
     expect(s.min).toBeLessThan(60);
     expect(s.mean).toBeGreaterThan(50);
     expect(s.mean).toBeLessThan(200);
@@ -308,9 +313,65 @@ describe('síntesi radiogràfica realista (v1.1)', () => {
       }
     }
     expect(cornerSum / n).toBeGreaterThan(225);
-    // El centre conserva l'anatomia (fosc i brillant)
+    // El centre conserva l'anatomia (fosc i grisos dentals). Amb A_MAX = 15,8 el
+    // rang >195 només pot venir de metall o de la zona no exposada, per la qual
+    // cosa es comprova la distribució de foscos i no una fracció "brillant".
     expect(img.stats.stdDev).toBeGreaterThan(40);
-    expect(img.stats.brightFraction).toBeGreaterThan(0.1);
+    expect(img.stats.darkFraction).toBeGreaterThan(0.05);
+    expect(img.stats.mean).toBeLessThan(150);
+  });
+
+  it('l\'amalgama és clarament més radiopaca que l\'esmalt sa (banda metàl·lica)', () => {
+    const meanWindow = (
+      img: { pixelData: Uint8Array; width: number; height: number },
+      cx: number,
+      cy: number,
+      r: number
+    ): { mean: number; max: number } => {
+      let sum = 0;
+      let count = 0;
+      let max = 0;
+      for (let y = cy - r; y <= cy + r; y++) {
+        for (let x = cx - r; x <= cx + r; x++) {
+          if (x < 0 || y < 0 || x >= img.width || y >= img.height) continue;
+          const v = img.pixelData[y * img.width + x];
+          sum += v;
+          count++;
+          if (v > max) max = v;
+        }
+      }
+      return { mean: sum / Math.max(1, count), max };
+    };
+
+    const sana = synthesizeRadiograph(SYNTH_BASE);
+    const ambAmalgama = synthesizeRadiograph({ ...SYNTH_BASE, hasRestoration: true });
+
+    // La zona diagnòstica de restauració marca on és l'obturació d'amalgama
+    const zona = ambAmalgama.diagnosticZones.find(
+      (z) => z.category === 'restoration' && z.toothFdi === SYNTH_BASE.tooth
+    );
+    expect(zona).toBeDefined();
+    const cx = Math.round((zona?.x ?? 0) * ambAmalgama.width);
+    const cy = Math.round((zona?.y ?? 0) * ambAmalgama.height);
+
+    const restauracio = meanWindow(ambAmalgama, cx, cy, 5);
+    const esmaltSa = meanWindow(sana, cx, cy, 5);
+
+    // L'amalgama arriba a la banda radiopac superior (metall) i satura
+    expect(restauracio.mean).toBeGreaterThanOrEqual(230);
+    expect(restauracio.max).toBe(255);
+    // L'esmalt sa es queda a la banda de teixit dur: mai no satura de blanc
+    expect(esmaltSa.mean).toBeLessThan(195);
+    expect(esmaltSa.max).toBeLessThan(195);
+    // Diferència clarament mesurable entre restauració i esmalt (~90 nivells)
+    expect(restauracio.mean - esmaltSa.mean).toBeGreaterThan(60);
+
+    // Cap píxel d'esmalt sa no entra a la banda metàl·lica (>195)
+    expect(sana.stats.max).toBeLessThanOrEqual(195);
+    expect(sana.stats.brightFraction).toBe(0);
+    // En canvi, amb l'amalgama la banda metàl·lica sí que apareix
+    expect(ambAmalgama.stats.brightFraction).toBeGreaterThan(0.01);
+    expect(ambAmalgama.stats.max).toBe(255);
   });
 
   it('la càries interproximal i la restauració són visibles', () => {
