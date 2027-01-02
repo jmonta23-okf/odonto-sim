@@ -295,3 +295,17 @@ Només `PatientAvatar3D` (més alçada del reposacaps i `HEAD_CENTER`/`ORAL_TARG
 
 #### Verificació
 - `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 25 fitxers / **291** verds (285 + 5 de TeacherLogin + 1 de la guarda d'icones) · `build` OK (`dist/` 3,0 MB, `sw.js` versió `7c26d636fb9a`, 23 fitxers precachejats, 2998 kB) · `scripts/verify-teacher-login.mjs` ✓ en dev (`:5174`) i en preview de producció (`:4173`).
+
+---
+
+## Simplificació — accés únic amb PIN a `/teacher` (fora el selector de 3 rols) (`feat/ai-studio-v2`) — 2027-01-02
+
+- **Comprovació prèvia (`grep` a `src/teacher/`):** els rols `admin`/`docent`/`higiene` només alimentaven `displayName` (i el nom del centre) a `TeacherLayout` i al saludo de `Dashboard`; cap permís, cap pestanya ni cap acció depenia del rol. `login(role, pin)` només comprovava el PIN.
+- **`TeacherLogin.tsx`:** fora el `<select id="teacher-role">` i l'estat `role`; queda un únic accés amb PIN (`DOCENT_ROLE = 'docent'`). S'hi afegeix un quadre informatiu «Amb aquest PIN accedeixes a tot el Taulell Docent» (importar JSON/CSV del SAGA, sessions i analítica, exportació SAGA/Esfera i configuració) i l'avís explícit que no hi ha rols ni permisos diferents. Es manté la icona `KeyRound` amb `pointer-events-none` + `aria-hidden="true"`.
+- **`useTeacherStore.ts`:** `DOCENT_PROFILE` únic (`displayName: 'Equip docent'`, fora «Dr. Puig»/«Dra. Garcia»/«Administrador»); `VALID_ROLES` accepta els valors llegat `admin`/`higiene` de `sessionStorage` i els normalitza a `docent`; `writeTeacherSession()` desa sempre `{ role: 'docent', loginAt }`. Mateixa clau `odontosim_teacher_session`.
+- **`types.ts`:** `TeacherRole` es conserva amb nota que només `docent` és actiu i la resta és llegat de lectura.
+- **Proves:** `TeacherLogin.test.tsx` reescrit (6 tests: PIN i botó, sense selector ni noms inventats, text informatiu, camp operatiu, icones `pointer-events-none`, cap `fixed`/`inset-0`); nou `teacherSession.test.ts` (6 tests: login correcte/incorrecte, `sessionStorage` amb `role: 'docent'`, rol llegat normalitzat, logout); `scripts/verify-teacher-login.mjs` actualitzat (sense pas de rol; comprova que no hi ha selector, que el camp no té zona morta, escriu 1234, entra al taulell i valida el perfil «Equip docent»).
+- **Documentació:** `AGENTS.md` (§Sessió docent), `docs/GUIA_RAPIDA_DOCENT.md`, `docs/MANUAL_DOCENT.md` i la guia integrada `src/data/documentationContent.ts` ja no parlen de selector de rol. (`docs/PRD.md` i `IMPLEMENTATION_SUMMARY.md` són l'especificació històrica i no es toquen.)
+
+#### Verificació
+- `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 26 fitxers / **298** verds · `build` OK (`dist/` 3,0 MB, `sw.js` versió `692af4156293`, 23 fitxers precachejats, 2997 kB) · `scripts/verify-teacher-login.mjs` ✓ contra el preview de producció (`:4173`).

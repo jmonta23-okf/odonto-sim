@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
  * verify-teacher-login.mjs — prova de regressió de navegador (Chrome DevTools Protocol)
- * per al bloqueig de /teacher: clica el rol «Docent», escriu el PIN 1234 i comprova
- * que el Taulell Docent entra i és operatiu.
+ * per a l'accés docent de /teacher: no hi ha selector de rol (accés únic amb PIN),
+ * es clica a la zona de la icona del camp, s'escriu el PIN 1234 i es comprova que el
+ * Taulell Docent entra i és operatiu.
  *
  * També verifica el defecte arrel: cap icona decorativa `absolute` no pot quedar-se
- * els clics dels camps (abans, la franja esquerra del <select> de rol i de l'<input>
- * del PIN era una zona morta: no obria el selector ni enfocava el camp).
+ * els clics del camp (abans, la franja esquerra de l'<input> era una zona morta:
+ * clicar-hi no enfocava el camp i el PIN no s'escrivia).
  *
  * Ús:
  *   node scripts/verify-teacher-login.mjs [URL]      (per defecte http://localhost:4173)
@@ -131,11 +132,6 @@ const clickAt = async (x, y) => {
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
   await sleep(200);
 };
-const pressKey = async (key, code, vk) => {
-  await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: vk });
-  await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk });
-  await sleep(120);
-};
 const typeText = async (text) => {
   for (const ch of text) {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', text: ch, key: ch, code: `Digit${ch}`, windowsVirtualKeyCode: 48 + Number(ch) });
@@ -153,71 +149,52 @@ await send('Page.navigate', { url: BASE + LOGIN_PATH });
 
 console.log(`\n▶ Verificant ${BASE}${LOGIN_PATH} amb ${chromePath}`);
 
-check(await waitFor(`!!document.querySelector('#teacher-role') && !!document.querySelector('#teacher-pin')`),
-  'la pantalla d\'accés docent mostra el selector de rol i el camp del PIN',
-  'no s\'ha renderitzat la pantalla d\'accés docent (#teacher-role / #teacher-pin)');
+check(await waitFor(`!!document.querySelector('#teacher-pin') && !!document.querySelector('form button[type="submit"]')`),
+  'la pantalla d\'accés docent mostra el camp del PIN i el botó d\'accés',
+  'no s\'ha renderitzat la pantalla d\'accés docent (#teacher-pin)');
 
 if (failures.length === 0) {
+  // 0) Accés únic: cap selector de rol ni opcions llegat
+  check(await evaluate(`!document.querySelector('#teacher-role') && !document.querySelector('form select')`),
+    'no hi ha selector de rol (accés únic amb PIN)',
+    'encara hi ha un selector de rol al formulari');
+
   // 1) Cap zona morta: tot el camp (inclosa la franja de la icona) rep el clic
-  for (const selector of ['#teacher-role', '#teacher-pin']) {
-    const dead = await evaluate(`(() => {
-      const el = document.querySelector(${JSON.stringify(selector)});
-      const b = el.getBoundingClientRect();
-      const bad = [];
-      for (let dx = 2; dx < b.width - 2; dx += 4) {
-        const top = document.elementFromPoint(b.x + dx, b.y + b.height / 2);
-        if (!(top === el || el.contains(top))) bad.push(dx + 'px→' + (top ? top.tagName.toLowerCase() : 'cap'));
-      }
-      return bad.join(', ');
-    })()`);
-    check(!dead, `${selector}: tota la superfície del camp rep el clic (sense zona morta)`,
-      `${selector}: zona morta al clic a ${dead}`);
-  }
+  const dead = await evaluate(`(() => {
+    const el = document.querySelector('#teacher-pin');
+    const b = el.getBoundingClientRect();
+    const bad = [];
+    for (let dx = 2; dx < b.width - 2; dx += 4) {
+      const top = document.elementFromPoint(b.x + dx, b.y + b.height / 2);
+      if (!(top === el || el.contains(top))) bad.push(dx + 'px→' + (top ? top.tagName.toLowerCase() : 'cap'));
+    }
+    return bad.join(', ');
+  })()`);
+  check(!dead, '#teacher-pin: tota la superfície del camp rep el clic (sense zona morta)',
+    `#teacher-pin: zona morta al clic a ${dead}`);
 
-  // 2) Clic real sobre la icona del selector de rol → ha d'enfocar el <select>
-  const sel = await rectOf('#teacher-role');
-  await clickAt(sel.x + 16, sel.y + sel.h / 2);
-  check(await evaluate(`document.activeElement && document.activeElement.id === 'teacher-role'`),
-    'clic a la icona del rol enfoca el selector',
-    'clic a la zona de la icona del rol NO enfoca el selector (icona absolute sense pointer-events-none)');
-
-  // 3) Triar el rol Docent de debò (canvi de valor + commit)
-  await clickAt(sel.x + sel.w * 0.6, sel.y + sel.h / 2);
-  await pressKey('ArrowDown', 'ArrowDown', 40);
-  await pressKey('Enter', 'Enter', 13);
-  const afterDown = await evaluate(`document.querySelector('#teacher-role').value`);
-  const backUp = afterDown === 'docent';
-  if (!backUp) {
-    await clickAt(sel.x + sel.w * 0.6, sel.y + sel.h / 2);
-    await pressKey('ArrowUp', 'ArrowUp', 38);
-    await pressKey('Enter', 'Enter', 13);
-  }
-  const chosenRole = await evaluate(`document.querySelector('#teacher-role').value`);
-  check(afterDown !== chosenRole || afterDown === 'docent', 'el selector de rol canvia de valor amb el teclat',
-    'el selector de rol no respon al teclat');
-  check(chosenRole === 'docent', 'queda seleccionat el rol Docent', `el rol seleccionat és «${chosenRole}» en lloc de «docent»`);
-
-  // 4) Clic real sobre la icona del PIN → ha d'enfocar l'input, i escriure 1234
+  // 2) Clic real sobre la icona del camp → ha d'enfocar l'input
   const pin = await rectOf('#teacher-pin');
   await clickAt(pin.x + 16, pin.y + pin.h / 2);
   check(await evaluate(`document.activeElement && document.activeElement.id === 'teacher-pin'`),
-    'clic a la icona del PIN enfoca el camp',
-    'clic a la zona de la icona del PIN NO enfoca el camp (icona absolute sense pointer-events-none)');
+    'clic a la icona del camp enfoca el camp del PIN',
+    'clic a la zona de la icona NO enfoca el camp del PIN (icona absolute sense pointer-events-none)');
 
+  // 3) Escriure el PIN amb tecles reals
   await typeText(PIN);
   check((await evaluate(`document.querySelector('#teacher-pin').value`)) === PIN,
     `el camp del PIN accepta ${PIN}`,
     `el camp del PIN no conté «${PIN}» després d'escriure-hi`);
 
-  // 5) Clic real al botó «Accedir al Taulell»
+  // 4) Clic real al botó «Accedir al Taulell»
   const btn = await rectOf('form button[type="submit"]');
   await clickAt(btn.x + btn.w / 2, btn.y + btn.h / 2);
 
-  // 6) El Taulell Docent entra i és operatiu
+  // 5) El Taulell Docent entra i és operatiu
   const panelReady = await waitFor(`(() => {
     const nav = document.querySelector('nav[aria-label="Navegació docent"]');
     if (!nav) return false;
-    if (document.querySelector('#teacher-role')) return false;
+    if (document.querySelector('#teacher-pin')) return false;
     return nav.querySelectorAll('button').length >= 8;
   })()`, 15000);
   check(panelReady, 'després del PIN 1234 s\'entra al Taulell Docent', 'no s\'ha arribat al Taulell Docent després d\'enviar el PIN');
@@ -225,8 +202,9 @@ if (failures.length === 0) {
     check(await evaluate(`!!document.querySelector('#teacher-cohort-select')`), 'el selector de cohort del taulell és present', 'falta el selector de cohort');
     check(await evaluate(`[...document.querySelectorAll('button')].some((b) => /tancar sessió/i.test(b.textContent || ''))`), 'el botó «Tancar sessió» és present', 'falta el botó «Tancar sessió»');
     check(await evaluate(`(document.querySelector('main')?.innerText || '').trim().length > 20`), 'el contingut principal del taulell és operatiu', 'el contingut principal del taulell és buit');
+    check(await evaluate(`/equip docent/i.test(document.body.innerText)`), 'el perfil mostrat és l\'únic de professorat («Equip docent»), sense noms inventats', 'no es mostra el perfil «Equip docent»');
     const stored = await evaluate(`sessionStorage.getItem('odontosim_teacher_session')`);
-    check(Boolean(stored && JSON.parse(stored).role === 'docent'), 'la sessió docent queda desada amb el rol Docent', `sessió desada incorrecta: ${stored}`);
+    check(Boolean(stored && JSON.parse(stored).role === 'docent'), 'la sessió docent queda desada amb el rol docent', `sessió desada incorrecta: ${stored}`);
   }
 }
 
@@ -240,4 +218,4 @@ if (failures.length > 0) {
   console.error(`\n✗ ${failures.length} comprovació(ns) fallida(es):\n - ${failures.join('\n - ')}`);
   process.exit(1);
 }
-console.log('\n✓ Tot correcte: el rol Docent es pot seleccionar, el PIN 1234 s\'escriu i el Taulell Docent entra operatiu.');
+console.log('\n✓ Tot correcte: accés únic amb PIN, el PIN 1234 s\'escriu i el Taulell Docent entra operatiu.');

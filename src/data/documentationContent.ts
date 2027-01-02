@@ -235,7 +235,7 @@ export const docSections: DocSection[] = [
       {
         heading: 'Accés al Taulell Docent',
         paragraphs: [
-          'Ruta /teacher a la mateixa PWA. S\'hi entra amb el selector de rol (docent, admin o higiene) i el PIN definit a VITE_TEACHER_PIN (per defecte 1234). És un bloqueig pedagògic d\'UX al navegador (client-side), no seguretat de servidor: la sessió viu a sessionStorage i es tanca en tancar la pestanya.',
+          'Ruta /teacher a la mateixa PWA. S\'hi entra amb el PIN definit a VITE_TEACHER_PIN (per defecte 1234): és un accés únic de professorat, sense rols ni permisos diferents (tothom qui hi entra té accés a tot el taulell). És un bloqueig pedagògic d\'UX al navegador (client-side), no seguretat de servidor: la sessió viu a sessionStorage i es tanca en tancar la pestanya.',
           'Si VITE_TEACHER_PIN no està definit, l\'app fa servir 1234 i ho avisa en ambre a la pantalla d\'accés i al Taulell Docent.',
         ],
       },

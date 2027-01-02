@@ -1,6 +1,7 @@
 /**
  * Pantalla de Login del Taulell Docent
- * Accés amb PIN d'equip + selector de rol (docent / admin / higiene).
+ * Accés únic de professorat amb PIN d'equip. El taulell NO té rols ni permisos
+ * diferents: qualsevol persona que hi entra té accés a totes les seccions.
  *
  * ATENCIÓ: aquest és un «bloqueig pedagògic d'UX» que s'executa al navegador
  * (client-side). NO és seguretat criptogràfica de servidor: el PIN es llegeix
@@ -8,19 +9,15 @@
  * accidentals de l'alumnat al Taulell Docent en ordinadors d'aula compartits.
  */
 import React, { useState } from 'react';
-import { Lock, Shield, FileJson, BarChart3, AlertCircle, KeyRound, UserCog } from 'lucide-react';
+import { Lock, Shield, FileJson, BarChart3, AlertCircle, KeyRound } from 'lucide-react';
 import { useTeacherStore } from './hooks/useTeacherStore';
 import { DefaultPinWarning } from './components/DefaultPinWarning';
 import type { TeacherRole } from './types';
 
-const ROLS: { value: TeacherRole; label: string }[] = [
-  { value: 'docent', label: 'Docent' },
-  { value: 'admin', label: 'Administració' },
-  { value: 'higiene', label: 'Higiene Bucodental' },
-];
+/** El taulell no té rols diferents: tot accés és el perfil de professorat. */
+const DOCENT_ROLE: TeacherRole = 'docent';
 
 export const TeacherLogin: React.FC = () => {
-  const [role, setRole] = useState<TeacherRole>('docent');
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -33,7 +30,7 @@ export const TeacherLogin: React.FC = () => {
 
     // Simular delay de xarxa (feedback visual)
     setTimeout(() => {
-      const success = login(role, pin);
+      const success = login(DOCENT_ROLE, pin);
       if (!success) {
         setError('PIN incorrecte. Revisa el codi d\'accés docent del teu centre.');
         setPin('');
@@ -92,38 +89,35 @@ export const TeacherLogin: React.FC = () => {
 
         {/* Columna dreta: Formulari de Login */}
         <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md mx-auto">
-          <div className="text-center mb-8">
+          <div className="text-center mb-6">
             <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-cyan-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
               <Lock className="w-8 h-8 text-white" />
             </div>
             <h2 className="text-2xl font-bold text-slate-800">Accés Docent</h2>
             <p className="text-slate-600 text-sm mt-1">
-              Introdueix el rol i el PIN d'accés docent del centre
+              Introdueix el PIN d'accés docent del centre
             </p>
           </div>
 
           <DefaultPinWarning theme="light" className="mb-5" />
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label htmlFor="teacher-role" className="block text-sm font-medium text-slate-700 mb-2">
-                Rol
-              </label>
-              <div className="relative">
-                <UserCog className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" aria-hidden="true" />
-                <select
-                  id="teacher-role"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value as TeacherRole)}
-                  className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent transition bg-white"
-                >
-                  {ROLS.map((r) => (
-                    <option key={r.value} value={r.value}>{r.label}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
+          {/* Què permet aquest accés */}
+          <div className="mb-6 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-600">
+            <p className="font-semibold text-slate-700 mb-2">
+              Amb aquest PIN accedeixes a tot el Taulell Docent:
+            </p>
+            <ul className="list-disc space-y-1 pl-4">
+              <li>Importar les mètriques RA5/RA6 exportades per l&apos;alumnat (JSON) i el llistat del SAGA (CSV).</li>
+              <li>Consultar les sessions, l&apos;analítica de la cohort i les patologies.</li>
+              <li>Exportar les notes en CSV compatible amb el SAGA/Esfera i configurar el taulell.</li>
+            </ul>
+            <p className="mt-2 text-[11px] text-slate-500">
+              Accés únic de professorat: no hi ha rols ni permisos diferents, tothom qui hi entra
+              té accés a totes les seccions del taulell.
+            </p>
+          </div>
 
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="teacher-pin" className="block text-sm font-medium text-slate-700 mb-2">
                 PIN d'accés docent

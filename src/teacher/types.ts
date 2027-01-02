@@ -1,6 +1,11 @@
 // Tipus TypeScript per al Taulell Docent (Teacher Dashboard)
 // Integració amb l'schema v1.0.0 dels JSONs exportats pels alumnes
 
+/**
+ * Rols del Taulell Docent. Només 'docent' és actiu: el taulell no té permisos
+ * diferents. 'admin' i 'higiene' es conserven per llegir sessions antigues de
+ * sessionStorage (es normalitzen a 'docent').
+ */
 export type TeacherRole = 'admin' | 'docent' | 'higiene';
 
 /** Perfil del docent autenticat (la contrasenya NO es desa mai a l'estat) */

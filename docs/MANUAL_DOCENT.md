@@ -295,11 +295,10 @@ El projecte inclou un **Taulell Docent complet** accessible a la ruta `/teacher`
 
 1. Inicia el servidor: `npm run dev`
 2. Obre el navegador a: `http://localhost:5174/teacher`
-3. Inicia sessió amb el **rol** i el **PIN docent**:
+3. Inicia sessió amb el **PIN docent** (accés únic de professorat: no hi ha selector de rol ni permisos diferents; tothom qui hi entra té accés a tot el taulell):
 
 | Camp | Valor |
 |------|-------|
-| Rol | `docent` / `admin` / `higiene` (selector) |
 | PIN | El que hagis definit a `VITE_TEACHER_PIN` (per defecte `1234`) |
 
 > 🔒 És un bloqueig pedagògic d'UX al navegador (client-side), no seguretat de servidor. La sessió es desa a `sessionStorage` i es tanca en tancar la pestanya.

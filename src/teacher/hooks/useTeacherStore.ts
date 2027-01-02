@@ -41,11 +41,21 @@ const db = new TeacherDB();
 const TEACHER_PIN: string = (import.meta.env.VITE_TEACHER_PIN || '1234').trim();
 const TEACHER_SESSION_KEY = 'odontosim_teacher_session';
 
-const TEACHER_PROFILES: Record<TeacherRole, TeacherCredentials> = {
-  admin: { username: 'admin', displayName: 'Administrador', center: 'Institut Blanxart', role: 'admin' },
-  docent: { username: 'docent', displayName: 'Dr. Puig', center: 'Institut Blanxart', role: 'docent' },
-  higiene: { username: 'higiene', displayName: 'Dra. Garcia', center: 'Institut Blanxart', role: 'higiene' },
+/**
+ * El Taulell Docent no té rols ni permisos diferents: tots els accessos són el
+ * mateix perfil de professorat (rol 'docent'). Els valors històrics 'admin' i
+ * 'higiene' només s'accepten perquè les sessions antigues de sessionStorage
+ * segueixin obrint el taulell; es normalitzen sempre a 'docent'.
+ */
+const DOCENT_PROFILE: TeacherCredentials = {
+  username: 'docent',
+  displayName: 'Equip docent',
+  center: 'Institut Blanxart',
+  role: 'docent',
 };
+
+/** Rols acceptats a `sessionStorage` (els dos darrers són llegat, sense efecte). */
+const VALID_ROLES: readonly TeacherRole[] = ['docent', 'admin', 'higiene'];
 
 /** Llegeix la sessió docent de sessionStorage (es perd en tancar la pestanya) */
 function readTeacherSession(): TeacherCredentials | null {
@@ -54,8 +64,8 @@ function readTeacherSession(): TeacherCredentials | null {
     const raw = sessionStorage.getItem(TEACHER_SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as { role?: TeacherRole };
-    if (parsed.role && parsed.role in TEACHER_PROFILES) {
-      return TEACHER_PROFILES[parsed.role];
+    if (parsed.role && VALID_ROLES.includes(parsed.role)) {
+      return DOCENT_PROFILE;
     }
   } catch {
     // sessió corrupta o storage no disponible
@@ -63,12 +73,12 @@ function readTeacherSession(): TeacherCredentials | null {
   return null;
 }
 
-function writeTeacherSession(role: TeacherRole): void {
+function writeTeacherSession(): void {
   try {
     if (typeof sessionStorage === 'undefined') return;
     sessionStorage.setItem(
       TEACHER_SESSION_KEY,
-      JSON.stringify({ role, loginAt: new Date().toISOString() })
+      JSON.stringify({ role: 'docent', loginAt: new Date().toISOString() })
     );
   } catch {
     // storage no disponible (mode privat)
@@ -138,12 +148,12 @@ export const useTeacherStore = create<TeacherState>((set, get) => ({
   currentTeacher: initialTeacherSession,
   login: (role, pin) => {
     // Bloqueig pedagògic d'UX client-side (vegeu la nota de dalt): compara el
-    // PIN amb VITE_TEACHER_PIN i desa la sessió a sessionStorage.
-    if (!(role in TEACHER_PROFILES)) return false;
+    // PIN amb VITE_TEACHER_PIN i desa la sessió a sessionStorage. El rol només
+    // es valida per compatibilitat: el perfil retornat és sempre el de docent.
+    if (!VALID_ROLES.includes(role)) return false;
     if ((pin || '').trim() !== TEACHER_PIN) return false;
-    const teacher = TEACHER_PROFILES[role];
-    writeTeacherSession(role);
-    set({ isAuthenticated: true, currentTeacher: teacher });
+    writeTeacherSession();
+    set({ isAuthenticated: true, currentTeacher: DOCENT_PROFILE });
     return true;
   },
   logout: () => {
