@@ -91,7 +91,7 @@ export const StudentRegistrationModal: React.FC<StudentRegistrationModalProps> =
                 Codi o àlies d'alumne (no escriguis nom i cognoms ni DNI)
               </label>
               <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <User className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" aria-hidden="true" />
                 <input
                   ref={inputRef}
                   id="student-name"
