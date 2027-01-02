@@ -63,7 +63,7 @@ ODONTO-SIM no és un «sistema d'IA» (no n'hi ha cap en execució), però sí q
 
 ## 2. Privadesa, SAGA i RGPD
 
-- **Zero telemetria.** L'aplicació no envia cap dada fora del dispositiu: no hi ha analítica, ni cookies de tercers, ni peticions a servidors propis o aliens (no hi ha cap petició externa: les tipografies són del sistema i les il·lustracions del Dashboard són SVG en línia).
+- **Zero telemetria.** L'aplicació no envia cap dada fora del dispositiu: no hi ha analítica, ni cookies de tercers, ni peticions a servidors propis o aliens (no hi ha cap petició externa: les tipografies són del sistema i les il·lustracions de la portada són les 3 fotografies `.webp` generades amb IA a Google AI Studio / Gemini i empaquetades dins del propi bundle, sense CDN ni servidor extern).
 - **Dades 100 % locals.** El progrés es desa a l'IndexedDB del navegador (`OdontoSimDB`, `OdontoSimTeacherDB`). No hi ha backend.
 - **DNI/NIE mai en text pla.** La importació del CSV del SAGA valida el format i detecta duplicats de document en memòria, però **només persisteix la versió ofuscada** (`****1234`). Per exportar notes al SAGA només s'utilitza el **NIA**.
 - **Pseudonimització (no anonimització).** El JSON de mètriques surt **pseudonimitzat per defecte**: només el **codi o àlies** de l'alumne (p. ex. `HBD01`), sense nom ni cognoms, i amb el pacient com a «Pacient simulat». La validació del codi d'alumne (`studentCode.ts`) rebutja DNIs/NIEs, telèfons i noms amb punts o espais. El commutador per incloure el nom és explícit i desactivat per defecte.
