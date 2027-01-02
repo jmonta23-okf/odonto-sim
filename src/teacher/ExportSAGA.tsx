@@ -20,7 +20,7 @@ export const ExportSAGA: React.FC = () => {
 
   const currentCohort = cohorts.find((c) => c.id === selectedCohortId);
   const cohortName = currentCohort?.name || 'Sense cohort';
-  const academicYear = currentCohort?.academicYear || '2025-2026';
+  const academicYear = currentCohort?.academicYear || '2026-2027';
   const moduleCode = '0732';
   const moduleTitle = 'Exploració de la cavitat oral';
 

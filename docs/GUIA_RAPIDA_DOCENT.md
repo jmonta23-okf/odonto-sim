@@ -214,7 +214,7 @@ Quan el mode està actiu, apareix un petit botó **🛠️ DEV** a la cantonada 
 
 Per a dubtes, incidències o suggeriments:
 - 📧 Contacte: equip docent del CFGS d'Higiene Bucodental
-- 📅 Curs acadèmic: 2025-2026
+- 📅 Curs acadèmic: 2026-2027
 
 ---
 

@@ -71,8 +71,8 @@ const settings: TeacherSettings = {
 
 const BASE_OPTIONS = {
   settings,
-  cohortName: 'CFGS Higiene Bucodental 2025-2026',
-  academicYear: '2025-2026',
+  cohortName: 'CFGS Higiene Bucodental 2026-2027',
+  academicYear: '2026-2027',
   moduleCode: '0732',
   moduleTitle: 'Exploració de la cavitat oral',
 };
@@ -144,7 +144,7 @@ describe('generateSAGACSV', () => {
       importedStudents: [STUDENT],
     });
     const cols = csv.split('\n')[1].split(';');
-    expect(cols[0]).toBe('202520260001');
+    expect(cols[0]).toBe('202620270001');
   });
 
   it('qualifica NO APTE per sota dels 50 punts (5,0/10)', () => {

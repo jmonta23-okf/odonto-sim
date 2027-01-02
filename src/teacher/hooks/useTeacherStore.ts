@@ -195,8 +195,8 @@ export const useTeacherStore = create<TeacherState>((set, get) => ({
       if (cohorts.length === 0) {
         const defaultCohort: Cohort = {
           id: 'default-2026',
-          name: 'CFGS Higiene Bucodental 2025-2026',
-          academicYear: '2025-2026',
+          name: 'CFGS Higiene Bucodental 2026-2027',
+          academicYear: '2026-2027',
           studentCount: 0,
           createdAt: new Date().toISOString(),
           moduleCode: '0732',

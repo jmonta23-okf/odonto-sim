@@ -27,7 +27,7 @@ export const TeacherSettings: React.FC = () => {
   const [localWeights, setLocalWeights] = useState(settings.gradingWeights);
   const [passingScore, setPassingScore] = useState(settings.passingScore);
   const [saved, setSaved] = useState(false);
-  const [newCohort, setNewCohort] = useState({ name: '', academicYear: '2025-2026' });
+  const [newCohort, setNewCohort] = useState({ name: '', academicYear: '2026-2027' });
 
   const handleSave = async () => {
     await updateSettings({
@@ -46,7 +46,7 @@ export const TeacherSettings: React.FC = () => {
       studentCount: 0,
       moduleCode: '0732',
     });
-    setNewCohort({ name: '', academicYear: '2025-2026' });
+    setNewCohort({ name: '', academicYear: '2026-2027' });
   };
 
   const weightsTotal =

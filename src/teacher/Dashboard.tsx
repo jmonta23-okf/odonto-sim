@@ -55,7 +55,7 @@ export const TeacherDashboard: React.FC<DashboardProps> = ({ onNavigate }) => {
           </div>
           <div className="text-right">
             <div className="text-xs text-blue-100 mb-1">Curs acadèmic</div>
-            <div className="text-2xl font-bold">{currentCohort?.academicYear || '2025-2026'}</div>
+            <div className="text-2xl font-bold">{currentCohort?.academicYear || '2026-2027'}</div>
           </div>
         </div>
       </div>

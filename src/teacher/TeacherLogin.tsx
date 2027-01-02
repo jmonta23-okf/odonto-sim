@@ -73,7 +73,7 @@ export const TeacherLogin: React.FC = () => {
               />
               <Feature
                 icon={<Shield className="w-5 h-5" />}
-                title="Exportació SAGA/Esfera"
+                title="Exportació SAGA"
                 description="CSV compatible amb el Departament d'Educació de Catalunya"
               />
             </div>
@@ -109,7 +109,7 @@ export const TeacherLogin: React.FC = () => {
             <ul className="list-disc space-y-1 pl-4">
               <li>Importar les mètriques RA5/RA6 exportades per l&apos;alumnat (JSON) i el llistat del SAGA (CSV).</li>
               <li>Consultar les sessions, l&apos;analítica de la cohort i les patologies.</li>
-              <li>Exportar les notes en CSV compatible amb el SAGA/Esfera i configurar el taulell.</li>
+              <li>Exportar les notes en CSV compatible amb el SAGA i configurar el taulell.</li>
             </ul>
             <p className="mt-2 text-[11px] text-slate-500">
               Accés únic de professorat: no hi ha rols ni permisos diferents, tothom qui hi entra

@@ -309,3 +309,14 @@ Només `PatientAvatar3D` (més alçada del reposacaps i `HEAD_CENTER`/`ORAL_TARG
 
 #### Verificació
 - `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 26 fitxers / **298** verds · `build` OK (`dist/` 3,0 MB, `sw.js` versió `692af4156293`, 23 fitxers precachejats, 2997 kB) · `scripts/verify-teacher-login.mjs` ✓ contra el preview de producció (`:4173`).
+
+---
+
+## Curs acadèmic 2026-2027 + verificació de càrrega en fred a `/teacher` (`feat/ai-studio-v2`) — 2027-01-02
+
+- **Curs per defecte 2025-2026 → 2026-2027:** cohort per defecte de `useTeacherStore.ts` (`name` i `academicYear`), valors per defecte de la targeta de cohort de `src/teacher/Dashboard.tsx`, `ExportSAGA.tsx`, `TeacherSettings.tsx` (formulari de cohort nova) i `docs/GUIA_RAPIDA_DOCENT.md`. Fixtures i expectativa del NIA simulat de `csvExporter.test.ts` (`202620270001`). L'id intern de la cohort es manté `default-2026` perquè `JSONUploader.tsx` i `jsonValidator.ts` hi apunten i per no orfe­nar les sessions ja desades.
+- **`TeacherLogin.tsx`:** «SAGA/Esfera» → «SAGA» (títol de la funció i text informatiu). La resta del repo manté «SAGA/Esfera» quan parla del portal.
+- **Càrrega en fred (`scripts/verify-teacher-cold-load.mjs`, CDP):** perfil temporal nou (localStorage/sessionStorage/IndexedDB buits), entrada directa a `/teacher` sense passar per `/` i segona pestanya independent. Comprova: cap modal (`StudentRegistrationModal`), cap capa `fixed`/`absolute` clicable, cap zona morta al camp, `activeElement` correcte, escriptura real de `1234`, taulell operatiu amb la cohort `CFGS Higiene Bucodental 2026-2027` i zero errors de pàgina/consola. **Resultat: cap bug real** (24/24 comprovacions en verd a les dues pestanyes), en preview de producció (`:4173`) i en dev (`:5174`).
+
+#### Verificació
+- `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 26 fitxers / **298** verds · `build` OK (`dist/` 3,0 MB, `sw.js` versió `ea8f7b022d8e`, 23 fitxers precachejats, 2997 kB) · `scripts/verify-teacher-cold-load.mjs` ✓ 24/24 i `scripts/verify-teacher-login.mjs` ✓.
