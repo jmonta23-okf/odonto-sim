@@ -191,7 +191,9 @@ export const useTeacherStore = create<TeacherState>((set, get) => ({
           createdAt: new Date().toISOString(),
           moduleCode: '0732',
         };
-        await db.cohorts.add(defaultCohort);
+        // `put` en lloc d'`add`: `loadAllData` es pot executar dues vegades
+        // seguides (StrictMode) i `add` llançava ConstraintError amb el mateix id.
+        await db.cohorts.put(defaultCohort);
         cohorts.push(defaultCohort);
       }
 
@@ -206,7 +208,7 @@ export const useTeacherStore = create<TeacherState>((set, get) => ({
           gradingWeights: DEFAULT_GRADING_WEIGHTS,
           passingScore: DEFAULT_PASSING_SCORE,
         };
-        await db.settings.add(settings);
+        await db.settings.put(settings);
       }
 
       set({

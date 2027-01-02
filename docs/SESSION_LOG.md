@@ -277,3 +277,20 @@ Només `PatientAvatar3D` (més alçada del reposacaps i `HEAD_CENTER`/`ORAL_TARG
 
 #### Verificació
 - `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 23 fitxers / **285** verds · `build` OK (`dist/` 3,0 MB, 23 fitxers precachejats, sense `'/index.html'` ni `'/_headers'`).
+
+---
+
+## Fix — `/teacher` bloquejat: les icones `absolute` dels camps capturaven els clics (`feat/ai-studio-v2`) — 2027-01-02
+
+- **Símptoma reportat:** a `/teacher` es veien els rols (`Docent`, `Administració`, `Higiene Bucodental`) però no es podien seleccionar i el camp del PIN no acceptava `1234`.
+- **Diagnòstic (reproduït amb Chrome headless per CDP, `document.elementFromPoint`):** la ruta `/teacher`, `RequireTeacher`, `ThemeProvider` i el `Suspense` de `TeacherApp` són correctes (cap capa `fixed`/`inset-0`, cap `z-index` que tapi, cap `disabled`/`readOnly`, cap bucle de render ni error de consola). El bloqueig és dins del formulari: les icones decoratives `UserCog` (rol) i `KeyRound` (PIN), `absolute left-3 top-1/2 -translate-y-1/2` dins d'un `div.relative`, es pintaven **a sobre** del `<select id="teacher-role">` i de l'`<input id="teacher-pin">` (elements `position: static`) **sense `pointer-events-none`**. La franja x = 12–32 px de tots dos camps (la de la icona) era zona morta: el clic anava a l'`<svg>` i no obria el selector ni enfocava el camp; per tant, escriure-hi `1234` no feia res.
+- **Fix mínim (2 línies, `src/teacher/TeacherLogin.tsx`):** `pointer-events-none` + `aria-hidden="true"` a `UserCog` i `KeyRound` (mateix patró que la icona de cerca de `DocumentationModal`). Cap canvi de lògica, de ruta ni de store.
+- **Error de consola associat (arreglat):** en entrar al taulell, en dev (StrictMode) `loadAllData()` s'executa dues vegades i `db.cohorts.add('default-2026')` / `db.settings.add('default')` llançaven `ConstraintError: Key already exists`; ara fan servir `put` (idempotent) a `src/teacher/hooks/useTeacherStore.ts`.
+- **Proves de regressió:**
+  - `src/teacher/__tests__/TeacherLogin.test.tsx` (5 tests, SSR amb `renderToStaticMarkup`): els tres rols i el camp del PIN operatius (no `disabled`/`readOnly`), tota icona `absolute` del formulari amb `pointer-events-none` + `aria-hidden="true"`, i cap `fixed`/`inset-0` dins del login.
+  - `scripts/verify-teacher-login.mjs` (CDP pur, sense Playwright: `node scripts/verify-teacher-login.mjs [URL]`): mapa de punts sobre els dos camps (zero zones mortes), clic real a la zona de la icona → enfoca el `<select>` i l'`<input>`, tria el rol **Docent**, escriu `1234`, prem «Accedir al Taulell» i comprova que el Taulell Docent entra operatiu (8 botons de navegació, selector de cohort, «Tancar sessió», contingut a `<main>`, sessió a `sessionStorage` amb `role: docent`, zero errors de pàgina i de consola).
+  - **Comprovat que fallen abans del fix:** amb les dues línies revertides, el test SSR falla (1/5) i l'script falla amb 6 comprovacions (zones mortes a 14–30 px, no enfoca cap camp, el PIN es queda buit i no s'entra al taulell).
+- **Pendent (mateix patró, fora de l'abast d'aquest fix):** `src/teacher/StudentList.tsx` (línies 138 i 148) i `src/shared/components/StudentRegistrationModal.tsx` (línia 94) tenen la mateixa icona `absolute` sense `pointer-events-none`.
+
+#### Verificació
+- `tsc -b` 0 · `lint` 0 errors / 19 warnings · `test` 24 fitxers / **290** verds (285 + 5 nous) · `build` OK (`dist/` 3,0 MB, `sw.js` versió `2f2b0ca4a68f`, 23 fitxers precachejats, 2997 kB) · `scripts/verify-teacher-login.mjs` ✓ en dev (`:5174`) i en preview de producció (`:4173`).

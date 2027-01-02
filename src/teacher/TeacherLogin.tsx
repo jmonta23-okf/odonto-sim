@@ -110,7 +110,7 @@ export const TeacherLogin: React.FC = () => {
                 Rol
               </label>
               <div className="relative">
-                <UserCog className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <UserCog className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" aria-hidden="true" />
                 <select
                   id="teacher-role"
                   value={role}
@@ -129,7 +129,7 @@ export const TeacherLogin: React.FC = () => {
                 PIN d'accés docent
               </label>
               <div className="relative">
-                <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                <KeyRound className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" aria-hidden="true" />
                 <input
                   id="teacher-pin"
                   type="password"
